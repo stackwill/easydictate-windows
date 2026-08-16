@@ -1,0 +1,13 @@
+.dotnet/
+.dotnet-home/
+**/bin/
+**/obj/
+artifacts/
+.vs/
+.idea/
+.DS_Store
+*.user
+*.pfx
+*.cer
+*.wav
+*.log

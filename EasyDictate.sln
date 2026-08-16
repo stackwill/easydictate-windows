@@ -1,0 +1,31 @@
+
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EasyDictate.Core", "src\EasyDictate.Core\EasyDictate.Core.csproj", "{7EED9432-8134-45C4-902B-90603ED22344}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EasyDictate.App", "src\EasyDictate.App\EasyDictate.App.csproj", "{9372CD89-0CC4-41FA-B4BD-040E28EC3782}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EasyDictate.Core.Tests", "tests\EasyDictate.Core.Tests\EasyDictate.Core.Tests.csproj", "{442986C3-FBC3-4760-BF57-B52B5E85AC69}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{7EED9432-8134-45C4-902B-90603ED22344}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7EED9432-8134-45C4-902B-90603ED22344}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7EED9432-8134-45C4-902B-90603ED22344}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7EED9432-8134-45C4-902B-90603ED22344}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9372CD89-0CC4-41FA-B4BD-040E28EC3782}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9372CD89-0CC4-41FA-B4BD-040E28EC3782}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9372CD89-0CC4-41FA-B4BD-040E28EC3782}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9372CD89-0CC4-41FA-B4BD-040E28EC3782}.Release|Any CPU.Build.0 = Release|Any CPU
+		{442986C3-FBC3-4760-BF57-B52B5E85AC69}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{442986C3-FBC3-4760-BF57-B52B5E85AC69}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{442986C3-FBC3-4760-BF57-B52B5E85AC69}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{442986C3-FBC3-4760-BF57-B52B5E85AC69}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
