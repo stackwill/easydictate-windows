@@ -9,7 +9,8 @@ $artifactDirectory = Join-Path $root "artifacts/win-x64"
 dotnet run --project $coreTests --configuration Release
 if ($LASTEXITCODE -ne 0) { throw "Core checks failed." }
 
-dotnet build $app --configuration Release --no-restore
+# This is a clean runner: the core test restore does not restore the WPF/NAudio project.
+dotnet build $app --configuration Release
 if ($LASTEXITCODE -ne 0) { throw "Windows application build failed." }
 
 dotnet publish $app `
