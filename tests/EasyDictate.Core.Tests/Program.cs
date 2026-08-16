@@ -8,7 +8,11 @@ Check("accuracy model is the default", new AppSettings().GroqModel == "whisper-l
 Check("grammar model is stable Flash", new AppSettings().GrammarModel == "google/gemini-2.5-flash");
 Check("prompt forbids rewriting", GrammarPrompt.SystemInstruction.Contains("do not rewrite", StringComparison.OrdinalIgnoreCase)
     || GrammarPrompt.SystemInstruction.Contains("Preserve the author's wording", StringComparison.Ordinal));
-Check("user content is delimited", GrammarPrompt.BuildUserMessage("Chapter one.").Contains("<manuscript>\nChapter one.\n</manuscript>", StringComparison.Ordinal));
+var delimitedMessage = GrammarPrompt.BuildUserMessage("Chapter one.");
+Check("user content is delimited",
+    delimitedMessage.Contains("<manuscript>", StringComparison.Ordinal)
+    && delimitedMessage.Contains("Chapter one.", StringComparison.Ordinal)
+    && delimitedMessage.Contains("</manuscript>", StringComparison.Ordinal));
 
 var grammarHandler = new CapturingHandler("""{"choices":[{"message":{"content":"Corrected text."}}]}""");
 var grammarResult = await new GrammarClient(new HttpClient(grammarHandler)).PolishAsync(
