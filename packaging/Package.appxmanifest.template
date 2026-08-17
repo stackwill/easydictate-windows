@@ -4,10 +4,10 @@
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
   xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
   IgnorableNamespaces="uap desktop">
-  <Identity Name="EasyDictate" Publisher="CN=REPLACE_WITH_SIGNING_PUBLISHER" Version="0.1.0.0" ProcessorArchitecture="x64" />
+  <Identity Name="LesJoyeuxDictate" Publisher="CN=REPLACE_WITH_SIGNING_PUBLISHER" Version="0.1.0.0" ProcessorArchitecture="x64" />
   <Properties>
-    <DisplayName>Easy Dictate</DisplayName>
-    <PublisherDisplayName>Easy Dictate</PublisherDisplayName>
+    <DisplayName>Les Joyeux Dictate</DisplayName>
+    <PublisherDisplayName>Les Joyeux Dictate</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
   <Dependencies>
@@ -17,15 +17,15 @@
     <Resource Language="en-us" />
   </Resources>
   <Applications>
-    <Application Id="App" Executable="EasyDictate.App.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="Easy Dictate" Description="Simple, accurate dictation for books"
+    <Application Id="App" Executable="LesJoyeuxDictate.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Les Joyeux Dictate" Description="Simple, accurate dictation for books"
           BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png"
           Square44x44Logo="Assets\Square44x44Logo.png">
         <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
       </uap:VisualElements>
       <Extensions>
-        <desktop:Extension Category="windows.startupTask" Executable="EasyDictate.App.exe" EntryPoint="Windows.FullTrustApplication">
-          <desktop:StartupTask TaskId="EasyDictateStartup" Enabled="true" DisplayName="Easy Dictate" />
+        <desktop:Extension Category="windows.startupTask" Executable="LesJoyeuxDictate.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="EasyDictateStartup" Enabled="true" DisplayName="Les Joyeux Dictate" />
         </desktop:Extension>
       </Extensions>
     </Application>

@@ -1,0 +1,68 @@
+<Window x:Class="EasyDictate.App.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Settings — Les Joyeux Dictate" Width="660" Height="720" MinWidth="540" MinHeight="580"
+        Background="White" FontFamily="Segoe UI" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="60" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <Border Grid.Row="0" Background="#EAF3F8" BorderBrush="{StaticResource GovBlue}"
+            BorderThickness="0,0,0,2">
+      <TextBlock Margin="24,0" VerticalAlignment="Center" Text="Settings" Foreground="{StaticResource GovInk}"
+                 FontSize="22" FontWeight="SemiBold" />
+    </Border>
+
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False">
+      <StackPanel Margin="28,24,28,28">
+        <TextBlock Text="Connection" FontSize="22" FontWeight="SemiBold" />
+        <TextBlock Margin="0,4,0,16" FontSize="15" Foreground="{StaticResource GovDarkGrey}"
+                   Text="Keys are stored securely in Windows Credential Manager. Leave a box empty to keep its saved key." />
+
+        <TextBlock Text="Speech-to-text API key (Groq)" FontSize="16" FontWeight="SemiBold" />
+        <PasswordBox x:Name="GroqKeyBox" MinHeight="40" Margin="0,6,0,14"
+                     AutomationProperties.Name="Speech-to-text API key" />
+
+        <TextBlock Text="Writing assistant API key (OpenRouter)" FontSize="16" FontWeight="SemiBold" />
+        <PasswordBox x:Name="OpenRouterKeyBox" MinHeight="40" Margin="0,6,0,22"
+                     AutomationProperties.Name="Writing assistant API key" />
+
+        <Separator Background="{StaticResource GovMidGrey}" Margin="0,0,0,20" />
+
+        <TextBlock Text="Custom system prompt" FontSize="22" FontWeight="SemiBold" />
+        <TextBlock Margin="0,4,0,8" FontSize="15" Foreground="{StaticResource GovDarkGrey}"
+                   Text="Add replacements, preferred spellings, names, style rules or other context. This is clearly marked as user input and appended to the built-in system prompt." />
+        <TextBox x:Name="CustomSystemPromptBox" MinHeight="125" TextWrapping="Wrap" AcceptsReturn="True"
+                 VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Custom system prompt" />
+        <CheckBox x:Name="PolishCheckBox" Margin="0,14,0,10"
+                  Content="Correct grammar and punctuation after transcription" IsChecked="True" />
+        <CheckBox x:Name="AutoPasteCheckBox" Margin="0,0,0,22"
+                  Content="Paste text automatically into the previous app" IsChecked="True"
+                  AutomationProperties.HelpText="Turn off to copy completed text to the clipboard without pasting it" />
+
+        <Separator Background="{StaticResource GovMidGrey}" Margin="0,0,0,20" />
+
+        <TextBlock Text="Debug log" FontSize="22" FontWeight="SemiBold" />
+        <TextBlock Margin="0,4,0,10" FontSize="15" Foreground="{StaticResource GovDarkGrey}"
+                   Text="Verbose logging records timings and processing steps. It never records API keys or dictated text." />
+        <CheckBox x:Name="VerboseLoggingCheckBox" Margin="0,0,0,12"
+                  Content="Enable verbose debug logging" />
+        <TextBox x:Name="DebugLogBox" MinHeight="150" IsReadOnly="True" AcceptsReturn="True"
+                 TextWrapping="NoWrap" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                 FontFamily="Consolas" FontSize="13" AutomationProperties.Name="Verbose debug log" />
+        <StackPanel Orientation="Horizontal" Margin="0,10,0,28">
+          <Button Style="{StaticResource SecondaryButton}" Content="Refresh log" Click="RefreshLog_Click" />
+          <Button Style="{StaticResource SecondaryButton}" Content="Open log folder" Margin="10,0,0,0"
+                  Click="OpenLogFolder_Click" />
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal">
+          <Button Content="Save settings" Click="Save_Click" />
+          <Button Style="{StaticResource SecondaryButton}" Content="Cancel" Margin="10,0,0,0" Click="Cancel_Click" />
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</Window>

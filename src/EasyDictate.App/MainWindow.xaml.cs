@@ -7,8 +7,6 @@ using System.Windows.Interop;
 
 namespace EasyDictate.App;
 
-public sealed record UserStatus(string Title, string Message);
-
 public partial class MainWindow : Window
 {
     private readonly AppPaths paths = AppPaths.ForCurrentUser();
@@ -20,21 +18,27 @@ public partial class MainWindow : Window
     private readonly SemaphoreSlim sessionLock = new(1, 1);
     private AppSettings settings;
     private bool recording;
+    private bool pasteWhenDone;
+    private IntPtr pasteTargetWindow;
+    private IntPtr lastExternalWindow;
 
     public MainWindow()
     {
         InitializeComponent();
         paths.EnsureCreated();
         settings = AppSettings.Load(paths.SettingsFile);
-        VocabularyBox.Text = settings.VocabularyHint;
-        PolishCheckBox.IsChecked = settings.PolishGrammar;
-        SetupExpander.IsExpanded = !HasRequiredSecrets;
         SourceInitialized += MainWindow_SourceInitialized;
         _ = new WindowInteropHelper(this).EnsureHandle();
+        Deactivated += (_, _) => Dispatcher.BeginInvoke(CaptureExternalWindow);
         Closed += (_, _) => DisposeServices();
-    }
 
-    public event EventHandler<UserStatus>? StatusChanged;
+        if (!HasRequiredSecrets)
+        {
+            ShowStatus("Setup needed", "Open Settings and add the required API keys before your first dictation.");
+        }
+
+        AppLog.Verbose(paths, settings, $"Application started. Version={Environment.Version}; OS={Environment.OSVersion}.");
+    }
 
     public bool HasRequiredSecrets =>
         !string.IsNullOrWhiteSpace(credentials.Read(CredentialStore.GroqTarget))
@@ -46,38 +50,49 @@ public partial class MainWindow : Window
         try
         {
             hotKey.Register(source, ToggleFromHotKeyAsync);
+            AppLog.Verbose(paths, settings, "Global shortcut Ctrl+Alt+Space registered.");
         }
         catch (Exception exception)
         {
-            Log(exception);
+            AppLog.Error(paths, exception);
             ShowStatus("Shortcut unavailable", "Ctrl+Alt+Space is already in use. The large recording button still works.");
         }
     }
 
     private async void ToggleFromHotKeyAsync()
     {
-        await ToggleRecordingAsync(pasteWhenDone: true);
+        await ToggleRecordingAsync();
     }
 
     private async void RecordButton_Click(object sender, RoutedEventArgs e)
     {
-        // The main-window button is useful for testing and copies the result. The global shortcut
-        // is the safe route for pasting because it leaves Word as the active application.
-        await ToggleRecordingAsync(pasteWhenDone: false);
+        await ToggleRecordingAsync();
     }
 
-    private async Task ToggleRecordingAsync(bool pasteWhenDone)
+    private void Settings_Click(object sender, RoutedEventArgs e)
+    {
+        AppLog.Verbose(paths, settings, "Settings opened.");
+        var settingsWindow = new SettingsWindow(paths, credentials, settings) { Owner = this };
+        if (settingsWindow.ShowDialog() == true)
+        {
+            settings = settingsWindow.UpdatedSettings;
+            ShowStatus(
+                HasRequiredSecrets ? "Settings saved" : "More setup needed",
+                HasRequiredSecrets ? "Ready when you are." : "Add the required API keys in Settings.");
+        }
+    }
+
+    private async Task ToggleRecordingAsync()
     {
         if (recording)
         {
-            await FinishRecordingAsync(pasteWhenDone);
+            await FinishRecordingAsync();
             return;
         }
 
         if (!HasRequiredSecrets)
         {
-            SetupExpander.IsExpanded = true;
-            ShowStatus("Setup needed", "Enter and save the Groq and OpenRouter API keys first.");
+            ShowStatus("Setup needed", "Open Settings and add the required API keys before dictating.");
             Show();
             Activate();
             return;
@@ -91,10 +106,13 @@ public partial class MainWindow : Window
 
         try
         {
+            pasteWhenDone = settings.PasteAutomatically;
+            pasteTargetWindow = pasteWhenDone ? ResolvePasteTarget() : IntPtr.Zero;
             recorder.Start(new SessionStore(paths).NewAudioPath());
             recording = true;
             RecordButton.Content = "Stop and transcribe";
             ShowStatus("Recording", "Speak clearly. Press Ctrl+Alt+Space again when finished.");
+            AppLog.Verbose(paths, settings, "Recording started.");
             System.Media.SystemSounds.Asterisk.Play();
         }
         catch (Exception exception)
@@ -104,14 +122,16 @@ public partial class MainWindow : Window
         }
     }
 
-    private async Task FinishRecordingAsync(bool pasteWhenDone)
+    private async Task FinishRecordingAsync()
     {
         recording = false;
         RecordButton.IsEnabled = false;
         RecordButton.Content = "Working…";
         ShowStatus("Transcribing", "Your recording is safe. This may take a few seconds.");
+        AppLog.Verbose(paths, settings, "Recording stopped; transcription started.");
         System.Media.SystemSounds.Beep.Play();
 
+        var timer = Stopwatch.StartNew();
         string? audioPath = null;
         string raw = string.Empty;
         string? polished = null;
@@ -121,57 +141,67 @@ public partial class MainWindow : Window
         {
             audioPath = recorder.CurrentAudioPath;
             audioPath = await recorder.StopAsync();
+            AppLog.Verbose(paths, settings, $"Audio capture completed after {timer.ElapsedMilliseconds} ms.");
+
+            var transcriptionTimer = Stopwatch.StartNew();
             raw = await new TranscriptionClient(httpClient).TranscribeAsync(
                 audioPath,
                 credentials.Read(CredentialStore.GroqTarget)!,
                 settings);
+            AppLog.Verbose(paths, settings,
+                $"Transcription completed in {transcriptionTimer.ElapsedMilliseconds} ms; characters={raw.Length}.");
 
             polished = raw;
             if (settings.PolishGrammar)
             {
+                var grammarTimer = Stopwatch.StartNew();
                 try
                 {
                     polished = await new GrammarClient(httpClient).PolishAsync(
                         raw,
                         credentials.Read(CredentialStore.OpenRouterTarget)!,
-                        settings.GrammarModel);
+                        settings.GrammarModel,
+                        settings.CustomSystemPrompt);
+                    AppLog.Verbose(paths, settings,
+                        $"Grammar correction completed in {grammarTimer.ElapsedMilliseconds} ms; characters={polished.Length}.");
                 }
                 catch (Exception grammarException)
                 {
                     grammarWarning = grammarException.Message;
-                    Log(grammarException);
+                    AppLog.Error(paths, grammarException);
                 }
             }
 
             await new SessionStore(paths).SaveAsync(new DictationSession(
                 id, DateTimeOffset.UtcNow, audioPath, raw, polished, grammarWarning));
             new SessionStore(paths).Trim(settings.HistoryLimit);
+            AppLog.Verbose(paths, settings, $"Session {id} saved; total processing time={timer.ElapsedMilliseconds} ms.");
 
             TranscriptBox.Text = polished;
             paster.Copy(polished);
-            if (pasteWhenDone && settings.PasteAutomatically)
+            if (pasteWhenDone && paster.TryPasteIntoWindow(pasteTargetWindow))
             {
-                paster.PasteIntoActiveApplication();
                 ShowStatus(
                     grammarWarning is null ? "Text inserted" : "Text inserted without grammar correction",
                     grammarWarning is null
-                        ? "The corrected text was pasted. The original is safe in History."
-                        : "The grammar service was unavailable, so the safe raw transcript was pasted and retained.");
+                        ? "The corrected text was pasted."
+                        : "The writing service was unavailable, so the raw transcript was pasted.");
+                AppLog.Verbose(paths, settings, "Text copied and paste keystroke sent.");
             }
             else
             {
-                ShowStatus("Text copied", "Return to Word and press Ctrl+V. The original is safe in History.");
+                ShowStatus("Text copied", "Return to your document and press Ctrl+V.");
+                AppLog.Verbose(paths, settings, "Text copied to clipboard.");
             }
         }
         catch (Exception exception)
         {
             if (audioPath is not null && File.Exists(audioPath))
             {
-                var failedAudioPath = audioPath;
                 try
                 {
                     await new SessionStore(paths).SaveAsync(new DictationSession(
-                        id, DateTimeOffset.UtcNow, failedAudioPath, raw, polished, exception.Message));
+                        id, DateTimeOffset.UtcNow, audioPath, raw, polished, exception.Message));
                 }
                 catch
                 {
@@ -188,56 +218,32 @@ public partial class MainWindow : Window
         }
     }
 
-    private void SaveSetup_Click(object sender, RoutedEventArgs e)
+    private void CaptureExternalWindow()
     {
-        if (!string.IsNullOrWhiteSpace(GroqKeyBox.Password))
+        var activeWindow = paster.GetActiveWindow();
+        if (activeWindow != IntPtr.Zero && !paster.IsApplicationWindow(activeWindow))
         {
-            credentials.Write(CredentialStore.GroqTarget, GroqKeyBox.Password.Trim());
-            GroqKeyBox.Clear();
+            lastExternalWindow = activeWindow;
         }
-        if (!string.IsNullOrWhiteSpace(OpenRouterKeyBox.Password))
-        {
-            credentials.Write(CredentialStore.OpenRouterTarget, OpenRouterKeyBox.Password.Trim());
-            OpenRouterKeyBox.Clear();
-        }
+    }
 
-        settings = settings with
-        {
-            VocabularyHint = VocabularyBox.Text.Trim(),
-            PolishGrammar = PolishCheckBox.IsChecked == true,
-        };
-        settings.Save(paths.SettingsFile);
-        ShowStatus(HasRequiredSecrets ? "Setup saved" : "More setup needed",
-            HasRequiredSecrets ? "Easy Dictate is ready to use." : "Please enter the required API keys.");
+    private IntPtr ResolvePasteTarget()
+    {
+        var activeWindow = paster.GetActiveWindow();
+        return activeWindow != IntPtr.Zero && !paster.IsApplicationWindow(activeWindow)
+            ? activeWindow
+            : lastExternalWindow;
     }
 
     private void CheckForUpdates_Click(object sender, RoutedEventArgs e) => CheckForUpdates();
 
-    private void CreateSupportReport_Click(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            var report = SupportReport.Create(paths, settings);
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = "explorer.exe",
-                Arguments = $"/select,\"{report}\"",
-                UseShellExecute = true,
-            });
-            ShowStatus("Support report created", "Send the selected ZIP file to your support person.");
-        }
-        catch (Exception exception)
-        {
-            ShowFailure(exception);
-        }
-    }
-
     public void CheckForUpdates()
     {
+        AppLog.Verbose(paths, settings, "Update check requested.");
         if (!Uri.TryCreate(settings.UpdateFeedUrl, UriKind.Absolute, out var feed)
             || feed.Host.EndsWith(".invalid", StringComparison.OrdinalIgnoreCase))
         {
-            ShowStatus("Update feed not configured", "Set the signed App Installer URL before distributing the application.");
+            ShowStatus("Updates are not configured", "This test build does not have an update feed yet.");
             return;
         }
 
@@ -250,8 +256,8 @@ public partial class MainWindow : Window
 
     private void ShowFailure(Exception exception)
     {
-        Log(exception);
-        ShowStatus("Easy Dictate needs attention", FriendlyError.Message(exception));
+        AppLog.Error(paths, exception);
+        ShowStatus("Les Joyeux Dictate needs attention", FriendlyError.Message(exception));
     }
 
     private void ShowStatus(string title, string detail)
@@ -260,23 +266,12 @@ public partial class MainWindow : Window
         {
             StatusHeading.Text = title;
             StatusDetail.Text = detail;
-            StatusChanged?.Invoke(this, new UserStatus(title, detail));
         });
-    }
-
-    private void Log(Exception exception)
-    {
-        try
-        {
-            File.AppendAllText(paths.LogFile, $"{DateTimeOffset.UtcNow:O} {exception}\n");
-        }
-        catch
-        {
-        }
     }
 
     private void DisposeServices()
     {
+        AppLog.Verbose(paths, settings, "Application services stopping.");
         hotKey.Dispose();
         recorder.Dispose();
         httpClient.Dispose();

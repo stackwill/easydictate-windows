@@ -1,20 +1,20 @@
-# Easy Dictate for Windows
+# Les Joyeux Dictate for Windows
 
-Native Windows companion for dictating into Microsoft Word and other publishing applications.
+An accessible Windows companion for dictating into Microsoft Word and other publishing applications.
 
 ## First-release workflow
 
-1. Start Easy Dictate. It remains available in the notification area.
+1. Start Les Joyeux Dictate. It remains available in the notification area without sending routine pop-up notifications.
 2. Put the caret in Word (or another editor).
 3. Press **Ctrl+Alt+Space** to start recording.
 4. Press **Ctrl+Alt+Space** again to stop.
-5. Easy Dictate transcribes with Groq Whisper Large V3, conservatively corrects grammar through OpenRouter, and pastes the result at the caret.
+5. Les Joyeux Dictate transcribes with Groq Whisper Large V3, conservatively corrects grammar through OpenRouter, and pastes the result at the caret.
 
 The raw transcript and polished transcript are both retained in `%LOCALAPPDATA%\EasyDictate\History`. Audio is retained when a request fails, so a network failure does not destroy a recording.
 
 ## How insertion works
 
-Easy Dictate does not require a Microsoft Word plugin. When transcription finishes it:
+Les Joyeux Dictate does not require a Microsoft Word plugin. When transcription finishes it:
 
 1. writes the polished text to the Windows Unicode clipboard;
 2. retries briefly if another program has temporarily locked the clipboard;
@@ -22,16 +22,18 @@ Easy Dictate does not require a Microsoft Word plugin. When transcription finish
 
 This is deliberately application-independent and should work in Word, LibreOffice Writer, browser editors, and most publishing software. If Windows blocks synthetic input, the text remains on the clipboard and can be inserted manually with **Ctrl+V**.
 
-Use the global shortcut while the caret is in the document for automatic insertion. The large button in the Easy Dictate window copies the result without auto-pasting, because clicking the button necessarily gives Easy Dictate itself the keyboard focus.
+Use the global shortcut while the caret is in the document for automatic insertion. The large button in the Les Joyeux Dictate window copies the result without auto-pasting, because clicking the button gives the app keyboard focus.
 
 ## Required secrets
 
-On first launch, enter:
+On first launch, open **Settings** and enter:
 
 - a Groq API key for speech recognition;
 - an OpenRouter API key for grammar correction.
 
 They are stored in Windows Credential Manager, not in the JSON settings file.
+
+Settings also contains a **Custom system prompt** for replacements, preferred spellings, names, style rules, and other manuscript context. It is appended to the built-in editing prompt inside explicit user-input delimiters. Automatic paste is enabled by default and can be turned off there. Optional verbose logging records processing steps and timings without recording API keys or dictated text.
 
 ## Build from macOS
 
@@ -49,7 +51,7 @@ Every push is also built and published on a `windows-2022` GitHub Actions runner
 
 On a clean Windows test account:
 
-1. Launch `EasyDictate.App.exe` and save both API keys.
+1. Launch `LesJoyeuxDictate.exe`, open Settings, and save both API keys.
 2. Open Word or LibreOffice Writer and place the caret in a blank document.
 3. Exercise a short dictation, a 2-minute dictation, proper names, and a deliberate network failure.
 4. Confirm the raw and polished files exist in History.

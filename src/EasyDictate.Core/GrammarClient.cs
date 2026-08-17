@@ -10,6 +10,7 @@ public sealed class GrammarClient(HttpClient httpClient)
         string rawTranscript,
         string apiKey,
         string model,
+        string customSystemPrompt,
         CancellationToken cancellationToken = default)
     {
         var payload = new
@@ -18,7 +19,7 @@ public sealed class GrammarClient(HttpClient httpClient)
             temperature = 0.1,
             messages = new object[]
             {
-                new { role = "system", content = GrammarPrompt.SystemInstruction },
+                new { role = "system", content = GrammarPrompt.BuildSystemInstruction(customSystemPrompt) },
                 new { role = "user", content = GrammarPrompt.BuildUserMessage(rawTranscript) },
             },
         };
@@ -29,7 +30,7 @@ public sealed class GrammarClient(HttpClient httpClient)
         };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
         request.Headers.Add("HTTP-Referer", "https://github.com/easydictate/easydictate");
-        request.Headers.Add("X-Title", "Easy Dictate");
+        request.Headers.Add("X-Title", "Les Joyeux Dictate");
 
         using var response = await httpClient.SendAsync(request, cancellationToken);
         var body = await response.Content.ReadAsStringAsync(cancellationToken);

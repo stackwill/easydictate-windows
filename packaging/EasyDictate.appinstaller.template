@@ -4,7 +4,7 @@
     Version="0.1.0.0"
     xmlns="http://schemas.microsoft.com/appx/appinstaller/2021">
   <MainPackage
-      Name="EasyDictate"
+      Name="LesJoyeuxDictate"
       Publisher="CN=REPLACE_WITH_SIGNING_PUBLISHER"
       Version="0.1.0.0"
       ProcessorArchitecture="x64"

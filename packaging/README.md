@@ -11,4 +11,4 @@ The checked-in XML files are templates; do not distribute them with placeholder 
 7. Verify a machine on the previous version updates both automatically and through **Check for updates**.
 8. Keep the preceding signed MSIX available so an emergency lower-version rollback can be published using `ForceUpdateFromAnyVersion`.
 
-Never update while a recording is in progress. App Installer applies the package when the application is not active; Easy Dictate's recording history remains in `%LOCALAPPDATA%` outside the install directory.
+Never update while a recording is in progress. App Installer applies the package when the application is not active; Les Joyeux Dictate's recording history remains in `%LOCALAPPDATA%` outside the install directory.

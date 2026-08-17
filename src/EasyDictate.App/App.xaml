@@ -3,13 +3,102 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              ShutdownMode="OnExplicitShutdown">
   <Application.Resources>
+    <SolidColorBrush x:Key="GovInk" Color="#0B0C0C" />
+    <SolidColorBrush x:Key="GovBlue" Color="#1D70B8" />
+    <SolidColorBrush x:Key="GovGreen" Color="#0F7A52" />
+    <SolidColorBrush x:Key="GovYellow" Color="#FFDD00" />
+    <SolidColorBrush x:Key="GovLightGrey" Color="#F3F2F1" />
+    <SolidColorBrush x:Key="GovMidGrey" Color="#B1B4B6" />
+    <SolidColorBrush x:Key="GovDarkGrey" Color="#505A5F" />
+
     <Style TargetType="Button">
-      <Setter Property="MinHeight" Value="48" />
-      <Setter Property="Padding" Value="18,10" />
+      <Setter Property="MinHeight" Value="46" />
+      <Setter Property="Padding" Value="18,9" />
+      <Setter Property="FontFamily" Value="Segoe UI" />
       <Setter Property="FontSize" Value="17" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="Background" Value="{StaticResource GovBlue}" />
+      <Setter Property="BorderBrush" Value="#124A75" />
+      <Setter Property="BorderThickness" Value="0,0,0,4" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#155A8A" /></Trigger>
+        <Trigger Property="IsKeyboardFocused" Value="True">
+          <Setter Property="Foreground" Value="{StaticResource GovInk}" />
+          <Setter Property="Background" Value="{StaticResource GovYellow}" />
+          <Setter Property="BorderBrush" Value="{StaticResource GovInk}" />
+        </Trigger>
+        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.55" /></Trigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="SecondaryButton" TargetType="Button">
+      <Setter Property="Foreground" Value="{StaticResource GovInk}" />
+      <Setter Property="Background" Value="{StaticResource GovLightGrey}" />
+      <Setter Property="BorderBrush" Value="{StaticResource GovDarkGrey}" />
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#DBDAD9" /></Trigger>
+        <Trigger Property="IsKeyboardFocused" Value="True">
+          <Setter Property="Background" Value="{StaticResource GovYellow}" />
+          <Setter Property="BorderBrush" Value="{StaticResource GovInk}" />
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="HeaderButton" TargetType="Button">
+      <Setter Property="Foreground" Value="{StaticResource GovBlue}" />
+      <Setter Property="Background" Value="White" />
+      <Setter Property="BorderBrush" Value="{StaticResource GovBlue}" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="MinHeight" Value="38" />
+      <Setter Property="Padding" Value="13,5" />
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#D9EAF5" /></Trigger>
+        <Trigger Property="IsKeyboardFocused" Value="True">
+          <Setter Property="Foreground" Value="{StaticResource GovInk}" />
+          <Setter Property="Background" Value="{StaticResource GovYellow}" />
+          <Setter Property="BorderBrush" Value="{StaticResource GovYellow}" />
+        </Trigger>
+      </Style.Triggers>
     </Style>
     <Style TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="Segoe UI" />
+      <Setter Property="Foreground" Value="{StaticResource GovInk}" />
       <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style TargetType="TextBox">
+      <Setter Property="FontFamily" Value="Segoe UI" />
+      <Setter Property="FontSize" Value="17" />
+      <Setter Property="Foreground" Value="{StaticResource GovInk}" />
+      <Setter Property="Background" Value="White" />
+      <Setter Property="BorderBrush" Value="{StaticResource GovInk}" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="Padding" Value="8" />
+      <Style.Triggers>
+        <Trigger Property="IsKeyboardFocused" Value="True">
+          <Setter Property="BorderBrush" Value="{StaticResource GovYellow}" />
+          <Setter Property="BorderThickness" Value="4" />
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+    <Style TargetType="PasswordBox">
+      <Setter Property="FontFamily" Value="Segoe UI" />
+      <Setter Property="FontSize" Value="17" />
+      <Setter Property="Foreground" Value="{StaticResource GovInk}" />
+      <Setter Property="Background" Value="White" />
+      <Setter Property="BorderBrush" Value="{StaticResource GovInk}" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="Padding" Value="8" />
+      <Style.Triggers>
+        <Trigger Property="IsKeyboardFocused" Value="True">
+          <Setter Property="BorderBrush" Value="{StaticResource GovYellow}" />
+          <Setter Property="BorderThickness" Value="4" />
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+    <Style TargetType="CheckBox">
+      <Setter Property="FontFamily" Value="Segoe UI" />
+      <Setter Property="FontSize" Value="17" />
+      <Setter Property="Foreground" Value="{StaticResource GovInk}" />
     </Style>
   </Application.Resources>
 </Application>

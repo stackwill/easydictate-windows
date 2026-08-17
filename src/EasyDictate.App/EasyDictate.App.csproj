@@ -6,8 +6,10 @@
     <UseWindowsForms>true</UseWindowsForms>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <AssemblyName>EasyDictate.App</AssemblyName>
+    <AssemblyName>LesJoyeuxDictate</AssemblyName>
     <RootNamespace>EasyDictate.App</RootNamespace>
+    <Product>Les Joyeux Dictate</Product>
+    <AssemblyTitle>Les Joyeux Dictate</AssemblyTitle>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../EasyDictate.Core/EasyDictate.Core.csproj" />

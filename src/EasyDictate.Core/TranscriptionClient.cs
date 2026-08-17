@@ -19,17 +19,12 @@ public sealed class TranscriptionClient(HttpClient httpClient)
         form.Add(new StringContent(settings.GroqModel), "model");
         form.Add(new StringContent(settings.Language), "language");
         form.Add(new StringContent("0"), "temperature");
-        if (!string.IsNullOrWhiteSpace(settings.VocabularyHint))
-        {
-            form.Add(new StringContent(settings.VocabularyHint), "prompt");
-        }
-
         using var request = new HttpRequestMessage(HttpMethod.Post, "https://api.groq.com/openai/v1/audio/transcriptions")
         {
             Content = form,
         };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
-        request.Headers.UserAgent.ParseAdd("EasyDictate-Windows/0.1");
+        request.Headers.UserAgent.ParseAdd("LesJoyeuxDictate-Windows/0.1");
 
         using var response = await httpClient.SendAsync(request, cancellationToken);
         var body = await response.Content.ReadAsStringAsync(cancellationToken);

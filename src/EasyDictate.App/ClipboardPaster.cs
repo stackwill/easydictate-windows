@@ -45,6 +45,35 @@ public sealed class ClipboardPaster
         }
     }
 
+    public IntPtr GetActiveWindow() => GetForegroundWindow();
+
+    public bool IsApplicationWindow(IntPtr window)
+    {
+        if (window == IntPtr.Zero || !IsWindow(window))
+        {
+            return false;
+        }
+
+        _ = GetWindowThreadProcessId(window, out var processId);
+        return processId == (uint)Environment.ProcessId;
+    }
+
+    public bool TryPasteIntoWindow(IntPtr window)
+    {
+        if (window == IntPtr.Zero || !IsWindow(window))
+        {
+            return false;
+        }
+
+        if (GetForegroundWindow() != window && !SetForegroundWindow(window))
+        {
+            return false;
+        }
+
+        PasteIntoActiveApplication();
+        return true;
+    }
+
     private static Input Key(ushort key, bool up) => new()
     {
         Type = InputKeyboard,
@@ -79,4 +108,18 @@ public sealed class ClipboardPaster
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern uint SendInput(uint numberOfInputs, Input[] inputs, int sizeOfInput);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetForegroundWindow(IntPtr window);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsWindow(IntPtr window);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
 }
