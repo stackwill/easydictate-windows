@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Windows;
 
@@ -9,6 +10,7 @@ public sealed class ClipboardPaster
     private const ushort VkControl = 0x11;
     private const ushort VkV = 0x56;
     private const uint KeyUp = 0x0002;
+    private const int RestoreWindow = 9;
 
     public void Copy(string text)
     {
@@ -41,7 +43,9 @@ public sealed class ClipboardPaster
         };
         if (SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<Input>()) != inputs.Length)
         {
-            throw new InvalidOperationException("The text was copied, but Windows could not insert it. Press Ctrl+V to paste it.");
+            throw new InvalidOperationException(
+                "The text was copied, but Windows could not insert it. Press Ctrl+V to paste it.",
+                new Win32Exception(Marshal.GetLastWin32Error()));
         }
     }
 
@@ -65,9 +69,27 @@ public sealed class ClipboardPaster
             return false;
         }
 
-        if (GetForegroundWindow() != window && !SetForegroundWindow(window))
+        if (IsIconic(window))
         {
-            return false;
+            _ = ShowWindowAsync(window, RestoreWindow);
+        }
+
+        if (GetForegroundWindow() != window)
+        {
+            if (!SetForegroundWindow(window))
+            {
+                return false;
+            }
+
+            for (var attempt = 0; attempt < 10 && GetForegroundWindow() != window; attempt++)
+            {
+                Thread.Sleep(50);
+            }
+
+            if (GetForegroundWindow() != window)
+            {
+                return false;
+            }
         }
 
         PasteIntoActiveApplication();
@@ -93,7 +115,22 @@ public sealed class ClipboardPaster
     [StructLayout(LayoutKind.Explicit)]
     private struct InputUnion
     {
+        // INPUT's native union is sized by MOUSEINPUT. Including it is essential on
+        // 64-bit Windows: without this field Marshal.SizeOf<Input>() is 32 instead
+        // of the required 40 bytes and SendInput rejects every keyboard event.
+        [FieldOffset(0)] public MouseInput Mouse;
         [FieldOffset(0)] public KeyboardInput Keyboard;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MouseInput
+    {
+        public int X;
+        public int Y;
+        public uint MouseData;
+        public uint Flags;
+        public uint Time;
+        public IntPtr ExtraInfo;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -119,6 +156,14 @@ public sealed class ClipboardPaster
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool IsWindow(IntPtr window);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsIconic(IntPtr window);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool ShowWindowAsync(IntPtr window, int command);
 
     [DllImport("user32.dll")]
     private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
