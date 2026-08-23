@@ -10,9 +10,15 @@
     <RootNamespace>EasyDictate.App</RootNamespace>
     <Product>Les Joyeux Dictate</Product>
     <AssemblyTitle>Les Joyeux Dictate</AssemblyTitle>
+    <StartupObject>EasyDictate.App.App</StartupObject>
   </PropertyGroup>
+  <ItemGroup>
+    <ApplicationDefinition Remove="App.xaml" />
+    <Page Include="App.xaml" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../EasyDictate.Core/EasyDictate.Core.csproj" />
     <PackageReference Include="NAudio" Version="2.2.1" />
+    <PackageReference Include="Velopack" Version="1.2.0" />
   </ItemGroup>
 </Project>

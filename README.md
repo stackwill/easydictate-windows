@@ -55,18 +55,20 @@ Install .NET 8, then run:
 
 The core library and its dependency-free tests run on macOS. The WPF application is cross-compiled for `win-x64`; microphone, hotkey, paste, startup, and installer smoke tests require Windows 10 22H2 or Windows 11.
 
-Every push is also built and published on a `windows-2022` GitHub Actions runner. The resulting workflow artifact is unsigned and intended only for testing; releases for end users must use the signed MSIX update process.
+Every push is also built and published on a `windows-2022` GitHub Actions runner. The resulting workflow artifact is unsigned and intended for testing. Version tags invoke the separate release workflow described below.
 
 ## Windows smoke test
 
 On a clean Windows test account:
 
-1. Launch `LesJoyeuxDictate.exe`, open Settings, and save both API keys.
+1. Install using the Setup executable from GitHub Releases, then import an encrypted setup file or save both API keys in Settings.
 2. Open Word or LibreOffice Writer and place the caret in a blank document.
 3. Exercise a short dictation, a 2-minute dictation, proper names, and a deliberate network failure.
 4. Confirm the raw and polished files exist in History.
-5. Confirm **Check for updates** opens the signed App Installer feed.
+5. Confirm **Check for updates** reports the current version or downloads a newer test release.
 
 ## Updates
 
-`packaging/EasyDictate.appinstaller.template` configures launch-time and background update checks with a fallback URI. Production packages must be code-signed with the same publisher identity on every release. Replace the placeholder HTTPS URLs and publisher before release.
+The app uses Velopack with this repository's GitHub Releases as its installer host and update feed; no Microsoft Store or separate web host is needed. Push a SemVer tag such as `v0.2.0` to run the release workflow and publish the unsigned installer, full package, delta package, and update metadata. Installed copies check stable releases in the background, verify downloaded packages, and install a ready update before the next launch. The **Check for updates** button can restart immediately after downloading.
+
+The installer is deliberately unsigned for now, so Windows will display an unknown-publisher warning. See `packaging/README.md` for the exact release and rollback procedure.

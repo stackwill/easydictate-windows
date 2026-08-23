@@ -39,7 +39,7 @@ Invoke-CheckedDotNet "Windows publish" @(
     "--output", $artifactDirectory
 )
 
-$executable = Join-Path $artifactDirectory "EasyDictate.App.exe"
+$executable = Join-Path $artifactDirectory "LesJoyeuxDictate.exe"
 if (-not (Test-Path $executable)) { throw "Published executable was not produced." }
 if ((Get-Item $executable).Length -lt 1MB) { throw "Published executable is unexpectedly small." }
 

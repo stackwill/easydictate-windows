@@ -1,4 +1,5 @@
 using System.Windows;
+using Velopack;
 using Forms = System.Windows.Forms;
 
 namespace EasyDictate.App;
@@ -8,6 +9,17 @@ public partial class App : System.Windows.Application
     private MainWindow? mainWindow;
     private Forms.NotifyIcon? trayIcon;
     private bool isExiting;
+
+    [STAThread]
+    private static void Main(string[] args)
+    {
+        VelopackApp.Build().Run();
+        UpdateService.ApplyPendingUpdateBeforeStartup();
+
+        var app = new App();
+        app.InitializeComponent();
+        app.Run();
+    }
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -36,6 +48,8 @@ public partial class App : System.Windows.Application
         {
             ShowWindow();
         }
+
+        mainWindow.CheckForUpdatesSilently();
     }
 
     private Forms.ContextMenuStrip BuildMenu()

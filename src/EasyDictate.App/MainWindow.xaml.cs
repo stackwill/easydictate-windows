@@ -4,6 +4,7 @@ using System.IO;
 using System.Net.Http;
 using System.Windows;
 using System.Windows.Interop;
+using Velopack.Exceptions;
 
 namespace EasyDictate.App;
 
@@ -16,6 +17,7 @@ public partial class MainWindow : Window
     private readonly GlobalHotKey hotKey = new();
     private readonly ClipboardPaster paster = new();
     private readonly SemaphoreSlim sessionLock = new(1, 1);
+    private readonly SemaphoreSlim updateLock = new(1, 1);
     private AppSettings settings;
     private bool recording;
     private bool pasteWhenDone;
@@ -31,7 +33,7 @@ public partial class MainWindow : Window
         SourceInitialized += MainWindow_SourceInitialized;
         _ = new WindowInteropHelper(this).EnsureHandle();
         Deactivated += (_, _) => Dispatcher.BeginInvoke(CaptureExternalWindow);
-        Loaded += (_, _) => Dispatcher.BeginInvoke(TryImportDownloadedSetup);
+        Loaded += MainWindow_Loaded;
         Closed += (_, _) => DisposeServices();
 
         if (!HasRequiredSecrets)
@@ -45,6 +47,11 @@ public partial class MainWindow : Window
     public bool HasRequiredSecrets =>
         !string.IsNullOrWhiteSpace(credentials.Read(CredentialStore.GroqTarget))
         && (!settings.PolishGrammar || !string.IsNullOrWhiteSpace(credentials.Read(CredentialStore.OpenRouterTarget)));
+
+    private void MainWindow_Loaded(object sender, RoutedEventArgs e)
+    {
+        Dispatcher.BeginInvoke(TryImportDownloadedSetup);
+    }
 
     private void MainWindow_SourceInitialized(object? sender, EventArgs e)
     {
@@ -265,21 +272,97 @@ public partial class MainWindow : Window
 
     private void CheckForUpdates_Click(object sender, RoutedEventArgs e) => CheckForUpdates();
 
-    public void CheckForUpdates()
+    public void CheckForUpdates() => _ = CheckForUpdatesAsync(silent: false);
+
+    public void CheckForUpdatesSilently() => _ = CheckForUpdatesAsync(silent: true);
+
+    private async Task CheckForUpdatesAsync(bool silent)
     {
-        AppLog.Verbose(paths, settings, "Update check requested.");
-        if (!Uri.TryCreate(settings.UpdateFeedUrl, UriKind.Absolute, out var feed)
-            || feed.Host.EndsWith(".invalid", StringComparison.OrdinalIgnoreCase))
+        if (!await updateLock.WaitAsync(0))
         {
-            ShowStatus("Updates are not configured", "This test build does not have an update feed yet.");
             return;
         }
 
-        Process.Start(new ProcessStartInfo
+        try
         {
-            FileName = $"ms-appinstaller:?source={Uri.EscapeDataString(feed.AbsoluteUri)}",
-            UseShellExecute = true,
-        });
+            AppLog.Verbose(paths, settings, $"Update check requested. Silent={silent}.");
+            var manager = UpdateService.CreateManager();
+            if (!manager.IsInstalled)
+            {
+                if (!silent)
+                {
+                    ShowStatus("Updates require the installed app", "This development build cannot update itself. Install Les Joyeux Dictate using Setup.exe first.");
+                }
+                return;
+            }
+
+            if (!silent)
+            {
+                ShowStatus("Checking for updates", "Contacting GitHub Releases...");
+            }
+
+            var update = await manager.CheckForUpdatesAsync();
+            if (update is null)
+            {
+                if (!silent)
+                {
+                    ShowStatus("Les Joyeux Dictate is up to date", $"You have version {manager.CurrentVersion}.");
+                }
+                return;
+            }
+
+            var version = update.TargetFullRelease.Version;
+            if (!silent)
+            {
+                ShowStatus("Downloading update", $"Version {version} is downloading from GitHub.");
+            }
+
+            await manager.DownloadUpdatesAsync(update, progress =>
+            {
+                if (!silent)
+                {
+                    ShowStatus("Downloading update", $"Version {version}: {progress}% complete.");
+                }
+            });
+
+            AppLog.Verbose(paths, settings, $"Update {version} downloaded and verified.");
+            if (silent)
+            {
+                ShowStatus("An update is ready", "It will be installed automatically the next time Les Joyeux Dictate starts.");
+                return;
+            }
+
+            ShowStatus("Update ready", $"Version {version} has downloaded safely.");
+            var restart = System.Windows.MessageBox.Show(
+                this,
+                "The update is ready. Restart Les Joyeux Dictate now to install it?",
+                "Update ready",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Information);
+            if (restart == MessageBoxResult.Yes)
+            {
+                manager.ApplyUpdatesAndRestart(update.TargetFullRelease);
+            }
+        }
+        catch (NotInstalledException)
+        {
+            if (!silent)
+            {
+                ShowStatus("Updates require the installed app", "This development build cannot update itself. Install Les Joyeux Dictate using Setup.exe first.");
+            }
+        }
+        catch (Exception exception)
+        {
+            AppLog.Error(paths, exception);
+            if (!silent)
+            {
+                ShowStatus("Could not check for updates", "Check your internet connection and try again.");
+            }
+        }
+        finally
+        {
+            updateLock.Release();
+        }
     }
 
     private void ShowFailure(Exception exception)

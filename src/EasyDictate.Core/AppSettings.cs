@@ -12,7 +12,6 @@ public sealed record AppSettings
     public bool PasteAutomatically { get; init; } = true;
     public bool VerboseDebugLogging { get; init; }
     public int HistoryLimit { get; init; } = 100;
-    public string UpdateFeedUrl { get; init; } = "https://updates.example.invalid/easydictate/EasyDictate.appinstaller";
 
     public static AppSettings Load(string path)
     {
