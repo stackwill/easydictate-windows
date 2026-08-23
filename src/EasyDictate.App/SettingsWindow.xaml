@@ -21,6 +21,11 @@
         <TextBlock Margin="0,4,0,16" FontSize="15" Foreground="{StaticResource GovDarkGrey}"
                    Text="Keys are stored securely in Windows Credential Manager. Leave a box empty to keep its saved key." />
 
+        <Button Style="{StaticResource SecondaryButton}" Content="Select encrypted setup file"
+                HorizontalAlignment="Left" Margin="0,0,0,8" Click="ImportSetupFile_Click" />
+        <TextBlock x:Name="ImportStatusText" Margin="0,0,0,16" FontSize="14" FontWeight="SemiBold"
+                   Foreground="{StaticResource GovGreen}" AutomationProperties.LiveSetting="Polite" />
+
         <TextBlock Text="Speech-to-text API key (Groq)" FontSize="16" FontWeight="SemiBold" />
         <PasswordBox x:Name="GroqKeyBox" MinHeight="40" Margin="0,6,0,14"
                      AutomationProperties.Name="Speech-to-text API key" />

@@ -33,6 +33,16 @@ On first launch, open **Settings** and enter:
 
 They are stored in Windows Credential Manager, not in the JSON settings file.
 
+For a recipient who should not have to type the keys, create an encrypted setup file on the sender's computer:
+
+```powershell
+dotnet run --project tools/LesJoyeuxDictate.KeyBundle -- "C:\path\to\output-folder"
+```
+
+The tool privately prompts for both API keys and a PIN or passphrase, then creates a file with a random extension. Send the file and the PIN by separate routes. A recipient can choose **Select encrypted setup file** in Settings. When keys are missing, the app also looks for a valid setup file in Downloads and offers the PIN prompt automatically. After decryption, the keys are placed in Windows Credential Manager.
+
+The filename and its unusual extension are camouflage, not security. Encryption uses AES-256-GCM with a key derived solely from the PIN/passphrase using PBKDF2-SHA256 (600,000 iterations). Prefer a long, unique passphrase: a six-digit numeric PIN can still be guessed offline by someone who obtains the file. The app never deletes the downloaded setup file automatically.
+
 Settings also contains a **Custom system prompt** for replacements, preferred spellings, names, style rules, and other manuscript context. It is appended to the built-in editing prompt inside explicit user-input delimiters. Automatic paste is enabled by default and can be turned off there. Optional verbose logging records processing steps and timings without recording API keys or dictated text.
 
 ## Build from macOS

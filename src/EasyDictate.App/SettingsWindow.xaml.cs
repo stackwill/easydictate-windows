@@ -1,4 +1,5 @@
 using EasyDictate.Core;
+using Microsoft.Win32;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
@@ -52,6 +53,25 @@ public partial class SettingsWindow : Window
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e) => DialogResult = false;
+
+    private void ImportSetupFile_Click(object sender, RoutedEventArgs e)
+    {
+        var downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Select the encrypted Les Joyeux Dictate setup file",
+            Filter = "Encrypted setup file|*.*",
+            CheckFileExists = true,
+            InitialDirectory = Directory.Exists(downloads) ? downloads : null,
+        };
+
+        if (dialog.ShowDialog(this) == true && KeyBundleImportFlow.Show(this, dialog.FileName, credentials))
+        {
+            ImportStatusText.Text = "API keys imported securely.";
+            GroqKeyBox.Clear();
+            OpenRouterKeyBox.Clear();
+        }
+    }
 
     private void RefreshLog_Click(object sender, RoutedEventArgs e) => RefreshLog();
 

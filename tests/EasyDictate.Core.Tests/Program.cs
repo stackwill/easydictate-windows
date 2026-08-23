@@ -1,6 +1,7 @@
 using EasyDictate.Core;
 using System.Net;
 using System.Text;
+using System.Text.Json;
 
 var failures = new List<string>();
 
@@ -69,6 +70,42 @@ try
     await File.WriteAllTextAsync(settingsPath, """{"VocabularyHint":"Aldous, Wetherby"}""");
     var migrated = AppSettings.Load(settingsPath);
     Check("legacy vocabulary migrates to custom prompt", migrated.CustomSystemPrompt == "Aldous, Wetherby");
+
+    var bundlePath = Path.Combine(temporary, "setup" + ApiKeyBundle.RandomExtension());
+    var bundleSecrets = new ApiKeyBundleSecrets("groq-secret-value", "openrouter-secret-value");
+    ApiKeyBundle.Create(bundlePath, bundleSecrets, "482951-secure");
+    Check("key bundle is detected regardless of extension", ApiKeyBundle.IsBundle(bundlePath));
+    Check("key bundle extension is random-looking", Path.GetExtension(bundlePath).Length == 11);
+    var bundleText = await File.ReadAllTextAsync(bundlePath);
+    Check("key bundle contains no plaintext keys",
+        !bundleText.Contains(bundleSecrets.GroqApiKey, StringComparison.Ordinal)
+        && !bundleText.Contains(bundleSecrets.OpenRouterApiKey, StringComparison.Ordinal));
+    var decryptedSecrets = ApiKeyBundle.Decrypt(bundlePath, "482951-secure");
+    Check("key bundle decrypts with the PIN", decryptedSecrets == bundleSecrets);
+
+    var wrongPinRejected = false;
+    try
+    {
+        _ = ApiKeyBundle.Decrypt(bundlePath, "wrong-pin");
+    }
+    catch (InvalidDataException)
+    {
+        wrongPinRejected = true;
+    }
+    Check("wrong bundle PIN is rejected", wrongPinRejected);
+
+    var tampered = bundleText.Replace("ciphertext\"", "ciphertext\":\"AA\",\"ignored\"", StringComparison.Ordinal);
+    await File.WriteAllTextAsync(bundlePath, tampered);
+    var tamperingRejected = false;
+    try
+    {
+        _ = ApiKeyBundle.Decrypt(bundlePath, "482951-secure");
+    }
+    catch (Exception exception) when (exception is InvalidDataException or JsonException)
+    {
+        tamperingRejected = true;
+    }
+    Check("tampered key bundle is rejected", tamperingRejected);
 }
 finally
 {

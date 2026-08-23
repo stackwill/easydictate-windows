@@ -21,6 +21,7 @@ public partial class MainWindow : Window
     private bool pasteWhenDone;
     private IntPtr pasteTargetWindow;
     private IntPtr lastExternalWindow;
+    private bool checkedDownloadsForSetup;
 
     public MainWindow()
     {
@@ -30,11 +31,12 @@ public partial class MainWindow : Window
         SourceInitialized += MainWindow_SourceInitialized;
         _ = new WindowInteropHelper(this).EnsureHandle();
         Deactivated += (_, _) => Dispatcher.BeginInvoke(CaptureExternalWindow);
+        Loaded += (_, _) => Dispatcher.BeginInvoke(TryImportDownloadedSetup);
         Closed += (_, _) => DisposeServices();
 
         if (!HasRequiredSecrets)
         {
-            ShowStatus("Setup needed", "Open Settings and add the required API keys before your first dictation.");
+            ShowStatus("Setup needed", "Download the encrypted setup file, or open Settings to add the API keys.");
         }
 
         AppLog.Verbose(paths, settings, $"Application started. Version={Environment.Version}; OS={Environment.OSVersion}.");
@@ -82,6 +84,32 @@ public partial class MainWindow : Window
         }
     }
 
+    private void TryImportDownloadedSetup()
+    {
+        if (checkedDownloadsForSetup || HasRequiredSecrets)
+        {
+            return;
+        }
+
+        checkedDownloadsForSetup = true;
+        var bundlePath = KeyBundleDiscovery.FindNewestInDownloads();
+        if (bundlePath is null)
+        {
+            return;
+        }
+
+        ShowStatus("Setup file found", "Enter the PIN to import your API keys securely.");
+        if (KeyBundleImportFlow.Show(this, bundlePath, credentials))
+        {
+            ShowStatus("Setup complete", "Les Joyeux Dictate is ready when you are.");
+            AppLog.Verbose(paths, settings, "Encrypted setup file imported from Downloads.");
+        }
+        else
+        {
+            ShowStatus("Setup needed", "Open Settings when you are ready to import the encrypted setup file.");
+        }
+    }
+
     private async Task ToggleRecordingAsync()
     {
         if (recording)
@@ -92,7 +120,7 @@ public partial class MainWindow : Window
 
         if (!HasRequiredSecrets)
         {
-            ShowStatus("Setup needed", "Open Settings and add the required API keys before dictating.");
+            ShowStatus("Setup needed", "Import the encrypted setup file, or add the API keys in Settings.");
             Show();
             Activate();
             return;
