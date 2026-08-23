@@ -11,21 +11,21 @@
     </Grid.RowDefinitions>
 
     <Border Grid.Row="0" Background="#EAF3F8" BorderBrush="{StaticResource GovBlue}" BorderThickness="0,0,0,2">
-      <TextBlock Margin="24,0" VerticalAlignment="Center" Text="Import setup" FontSize="22" FontWeight="SemiBold" />
+      <TextBlock Margin="24,0" VerticalAlignment="Center" Text="Finish setup" FontSize="22" FontWeight="SemiBold" />
     </Border>
 
     <StackPanel Grid.Row="1" Margin="28,24">
-      <TextBlock Text="Encrypted setup file found" FontSize="20" FontWeight="SemiBold" />
+      <TextBlock Text="Setup file ready" FontSize="20" FontWeight="SemiBold" />
       <TextBlock x:Name="FileNameText" Margin="0,4,0,15" Foreground="{StaticResource GovDarkGrey}" FontSize="14" />
-      <TextBlock Text="Enter the PIN" FontSize="16" FontWeight="SemiBold" />
+      <TextBlock Text="Enter your setup PIN" FontSize="16" FontWeight="SemiBold" />
       <TextBlock Margin="0,3,0,7" Foreground="{StaticResource GovDarkGrey}" FontSize="14"
-                 Text="The PIN decrypts the file locally. It is never saved or sent anywhere." />
+                 Text="Use the PIN you were given with the setup file. It is used once and is not saved." />
       <PasswordBox x:Name="PinBox" MinHeight="40" AutomationProperties.Name="Setup file PIN"
                    KeyDown="PinBox_KeyDown" />
       <TextBlock x:Name="ErrorText" Margin="0,7,0,0" Foreground="#D4351C" FontWeight="SemiBold"
                  AutomationProperties.LiveSetting="Assertive" />
       <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
-        <Button x:Name="ImportButton" Content="Import keys" Click="Import_Click" />
+        <Button x:Name="ImportButton" Content="Finish setup" Click="Import_Click" />
         <Button Style="{StaticResource SecondaryButton}" Content="Cancel" Margin="10,0,0,0" Click="Cancel_Click" />
       </StackPanel>
     </StackPanel>

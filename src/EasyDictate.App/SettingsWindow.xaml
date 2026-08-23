@@ -17,22 +17,28 @@
 
     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False">
       <StackPanel Margin="28,24,28,28">
-        <TextBlock Text="Connection" FontSize="22" FontWeight="SemiBold" />
-        <TextBlock Margin="0,4,0,16" FontSize="15" Foreground="{StaticResource GovDarkGrey}"
-                   Text="Keys are stored securely in Windows Credential Manager. Leave a box empty to keep its saved key." />
+        <TextBlock Text="Set up this app" FontSize="22" FontWeight="SemiBold" />
+        <TextBlock Margin="0,4,0,12" FontSize="15" Foreground="{StaticResource GovDarkGrey}"
+                   Text="If someone sent you a setup file, choose it below. You will then be asked for your setup PIN." />
 
-        <Button Style="{StaticResource SecondaryButton}" Content="Select encrypted setup file"
+        <Button Style="{StaticResource SecondaryButton}" Content="Choose setup file"
                 HorizontalAlignment="Left" Margin="0,0,0,8" Click="ImportSetupFile_Click" />
         <TextBlock x:Name="ImportStatusText" Margin="0,0,0,16" FontSize="14" FontWeight="SemiBold"
                    Foreground="{StaticResource GovGreen}" AutomationProperties.LiveSetting="Polite" />
 
-        <TextBlock Text="Speech-to-text API key (Groq)" FontSize="16" FontWeight="SemiBold" />
-        <PasswordBox x:Name="GroqKeyBox" MinHeight="40" Margin="0,6,0,14"
-                     AutomationProperties.Name="Speech-to-text API key" />
+        <Expander Header="Enter connection details manually" Margin="0,0,0,22">
+          <StackPanel Margin="0,12,0,0">
+            <TextBlock Margin="0,0,0,14" FontSize="14" Foreground="{StaticResource GovDarkGrey}"
+                       Text="Most people can leave this closed. Existing details are kept when a box is empty." />
+            <TextBlock Text="Speech service key" FontSize="16" FontWeight="SemiBold" />
+            <PasswordBox x:Name="GroqKeyBox" MinHeight="40" Margin="0,6,0,14"
+                         AutomationProperties.Name="Speech service key" />
 
-        <TextBlock Text="Writing assistant API key (OpenRouter)" FontSize="16" FontWeight="SemiBold" />
-        <PasswordBox x:Name="OpenRouterKeyBox" MinHeight="40" Margin="0,6,0,22"
-                     AutomationProperties.Name="Writing assistant API key" />
+            <TextBlock Text="Writing service key" FontSize="16" FontWeight="SemiBold" />
+            <PasswordBox x:Name="OpenRouterKeyBox" MinHeight="40" Margin="0,6,0,0"
+                         AutomationProperties.Name="Writing service key" />
+          </StackPanel>
+        </Expander>
 
         <Separator Background="{StaticResource GovMidGrey}" Margin="0,0,0,20" />
 

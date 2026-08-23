@@ -1,7 +1,7 @@
 <Application x:Class="EasyDictate.App.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             ShutdownMode="OnExplicitShutdown">
+             ShutdownMode="OnMainWindowClose">
   <Application.Resources>
     <SolidColorBrush x:Key="GovInk" Color="#0B0C0C" />
     <SolidColorBrush x:Key="GovBlue" Color="#1D70B8" />

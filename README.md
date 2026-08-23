@@ -4,7 +4,7 @@ An accessible Windows companion for dictating into Microsoft Word and other publ
 
 ## First-release workflow
 
-1. Start Les Joyeux Dictate. It remains available in the notification area without sending routine pop-up notifications.
+1. Start Les Joyeux Dictate. Its window remains in the taskbar until you close it.
 2. Put the caret in Word (or another editor).
 3. Press **Ctrl+Alt+Space** to start recording.
 4. Press **Ctrl+Alt+Space** again to stop.
@@ -39,7 +39,7 @@ For a recipient who should not have to type the keys, create an encrypted setup 
 dotnet run --project tools/LesJoyeuxDictate.KeyBundle -- "C:\path\to\output-folder"
 ```
 
-The tool privately prompts for both API keys and a PIN or passphrase, then creates a file with a random extension. Send the file and the PIN by separate routes. A recipient can choose **Select encrypted setup file** in Settings. When keys are missing, the app also looks for a valid setup file in Downloads and offers the PIN prompt automatically. After decryption, the keys are placed in Windows Credential Manager.
+The tool privately prompts for both API keys and a PIN or passphrase, then creates a file with a random extension. Send the file and the PIN by separate routes. A recipient chooses **Choose setup file** in Settings and enters the setup PIN. When setup is still needed, the app also looks in Downloads and offers the PIN screen automatically. The connection details are then placed in Windows Credential Manager.
 
 The filename and its unusual extension are camouflage, not security. Encryption uses AES-256-GCM with a key derived solely from the PIN/passphrase using PBKDF2-SHA256 (600,000 iterations). Prefer a long, unique passphrase: a six-digit numeric PIN can still be guessed offline by someone who obtains the file. The app never deletes the downloaded setup file automatically.
 
@@ -61,7 +61,7 @@ Every push is also built and published on a `windows-2022` GitHub Actions runner
 
 On a clean Windows test account:
 
-1. Install using the Setup executable from GitHub Releases, then import an encrypted setup file or save both API keys in Settings.
+1. Install using the Setup executable from GitHub Releases, then choose the supplied setup file in Settings.
 2. Open Word or LibreOffice Writer and place the caret in a blank document.
 3. Exercise a short dictation, a 2-minute dictation, proper names, and a deliberate network failure.
 4. Confirm the raw and polished files exist in History.

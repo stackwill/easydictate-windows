@@ -12,7 +12,7 @@ public static class FriendlyError
         UnauthorizedAccessException => "Windows blocked access to a required file. Check the debug log in Settings for details.",
         _ when exception.Message.Contains("401", StringComparison.OrdinalIgnoreCase)
             || exception.Message.Contains("API key", StringComparison.OrdinalIgnoreCase)
-            => "An API key needs attention. Open Settings and save the key again.",
+            => "The connection details need attention. Open Settings and complete setup again.",
         _ => exception.Message,
     };
 }

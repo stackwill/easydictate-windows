@@ -59,15 +59,15 @@ public partial class SettingsWindow : Window
         var downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "Select the encrypted Les Joyeux Dictate setup file",
-            Filter = "Encrypted setup file|*.*",
+            Title = "Choose your Les Joyeux Dictate setup file",
+            Filter = "Les Joyeux Dictate setup file|*.*",
             CheckFileExists = true,
             InitialDirectory = Directory.Exists(downloads) ? downloads : null,
         };
 
         if (dialog.ShowDialog(this) == true && KeyBundleImportFlow.Show(this, dialog.FileName, credentials))
         {
-            ImportStatusText.Text = "API keys imported securely.";
+            ImportStatusText.Text = "Setup complete. You are ready to dictate.";
             GroqKeyBox.Clear();
             OpenRouterKeyBox.Clear();
         }

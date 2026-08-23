@@ -22,12 +22,12 @@ public partial class ApiKeyImportWindow : Window
     {
         if (PinBox.Password.Length < 6)
         {
-            ErrorText.Text = "Enter the PIN containing at least 6 characters.";
+            ErrorText.Text = "The setup PIN must be at least 6 characters.";
             return;
         }
 
         ImportButton.IsEnabled = false;
-        ErrorText.Text = "Decrypting…";
+        ErrorText.Text = "Checking setup file…";
         var pin = PinBox.Password;
         try
         {

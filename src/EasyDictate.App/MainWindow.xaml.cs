@@ -38,7 +38,7 @@ public partial class MainWindow : Window
 
         if (!HasRequiredSecrets)
         {
-            ShowStatus("Setup needed", "Download the encrypted setup file, or open Settings to add the API keys.");
+            ShowStatus("Setup needed", "Open Settings and choose the setup file you were sent.");
         }
 
         AppLog.Verbose(paths, settings, $"Application started. Version={Environment.Version}; OS={Environment.OSVersion}.");
@@ -87,7 +87,7 @@ public partial class MainWindow : Window
             settings = settingsWindow.UpdatedSettings;
             ShowStatus(
                 HasRequiredSecrets ? "Settings saved" : "More setup needed",
-                HasRequiredSecrets ? "Ready when you are." : "Add the required API keys in Settings.");
+                HasRequiredSecrets ? "Ready when you are." : "Choose your setup file in Settings.");
         }
     }
 
@@ -105,15 +105,15 @@ public partial class MainWindow : Window
             return;
         }
 
-        ShowStatus("Setup file found", "Enter the PIN to import your API keys securely.");
+        ShowStatus("We found your setup file", "Enter your setup PIN to finish setting up the app.");
         if (KeyBundleImportFlow.Show(this, bundlePath, credentials))
         {
-            ShowStatus("Setup complete", "Les Joyeux Dictate is ready when you are.");
+            ShowStatus("Setup complete", "You are ready to start dictating.");
             AppLog.Verbose(paths, settings, "Encrypted setup file imported from Downloads.");
         }
         else
         {
-            ShowStatus("Setup needed", "Open Settings when you are ready to import the encrypted setup file.");
+            ShowStatus("Setup not finished", "Open Settings and choose your setup file when you are ready.");
         }
     }
 
@@ -127,7 +127,7 @@ public partial class MainWindow : Window
 
         if (!HasRequiredSecrets)
         {
-            ShowStatus("Setup needed", "Import the encrypted setup file, or add the API keys in Settings.");
+            ShowStatus("Setup needed", "Open Settings and choose your setup file.");
             Show();
             Activate();
             return;
