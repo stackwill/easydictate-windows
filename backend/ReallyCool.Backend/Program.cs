@@ -21,7 +21,15 @@ if (args is ["create-code"] or ["create-code", _])
     SecureDirectory(dataDirectory);
     var code = new EnrollmentStore(dataDirectory).CreateCode(TimeSpan.FromHours(hours));
     Console.WriteLine(code);
-    Console.Error.WriteLine($"Single-use setup code; expires in {hours} hour(s). It cannot be displayed again.");
+    Console.Error.WriteLine($"Four-word, single-use setup code; expires in {hours} hour(s). It cannot be displayed again.");
+    return 0;
+}
+
+if (args is ["verify-wordlist"])
+{
+    SecureDirectory(dataDirectory);
+    SetupCodeGenerator.Verify(dataDirectory);
+    Console.WriteLine("The 7,776-word setup-code list and generator passed verification.");
     return 0;
 }
 
@@ -65,7 +73,7 @@ if (args is ["status"])
 
 if (args.Length != 0 && args is not ["serve"])
 {
-    Console.Error.WriteLine("Usage: reallycool-backend [serve|configure|create-code [hours]|status|promote VERSION]");
+    Console.Error.WriteLine("Usage: reallycool-backend [serve|configure|create-code [hours]|verify-wordlist|status|promote VERSION]");
     return 2;
 }
 
@@ -365,10 +373,7 @@ sealed class EnrollmentStore(string directory)
 
     public string CreateCode(TimeSpan lifetime)
     {
-        var raw = RandomNumberGenerator.GetBytes(16);
-        var compact = Base32(raw);
-        var code = string.Join('-', Enumerable.Range(0, (compact.Length + 3) / 4)
-            .Select(index => compact.Substring(index * 4, Math.Min(4, compact.Length - index * 4))));
+        var code = SetupCodeGenerator.Create(directory);
         WithState(state =>
         {
             state.Enrollments.RemoveAll(item => item.ExpiresUtc < DateTimeOffset.UtcNow.AddDays(-30));
@@ -442,28 +447,6 @@ sealed class EnrollmentStore(string directory)
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(normalized)));
     }
 
-    private static string Base32(byte[] bytes)
-    {
-        const string alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-        var output = new StringBuilder();
-        var buffer = 0;
-        var bits = 0;
-        foreach (var value in bytes)
-        {
-            buffer = (buffer << 8) | value;
-            bits += 8;
-            while (bits >= 5)
-            {
-                bits -= 5;
-                output.Append(alphabet[(buffer >> bits) & 31]);
-            }
-        }
-        if (bits > 0)
-        {
-            output.Append(alphabet[(buffer << (5 - bits)) & 31]);
-        }
-        return output.ToString();
-    }
 }
 
 sealed class EnrollmentState

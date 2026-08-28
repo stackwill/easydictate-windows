@@ -35,7 +35,7 @@ On first launch, most recipients open **Settings** and enter the one-time setup 
 
 They are stored in Windows Credential Manager, not in the JSON settings file.
 
-For a recipient, create a short-lived, single-use setup code on the backend:
+For a recipient, create a short-lived, four-word, single-use setup code on the backend:
 
 ```powershell
 ssh will@192.168.1.35 "REALLYCOOL_DATA_DIR=/home/will/.local/share/reallycool-backend/data /home/will/.local/share/reallycool-backend/app/reallycool-backend create-code 1"

@@ -16,7 +16,7 @@ public static class EnrollmentClient
     public static async Task<ProviderCredentials> RedeemAsync(string setupCode, CancellationToken cancellationToken = default)
     {
         var normalizedCode = new string(setupCode.Where(char.IsAsciiLetterOrDigit).Select(char.ToUpperInvariant).ToArray());
-        if (normalizedCode.Length < 20)
+        if (normalizedCode.Length < 12)
         {
             throw new InvalidDataException("Check the setup code and try again.");
         }

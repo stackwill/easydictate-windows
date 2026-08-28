@@ -28,7 +28,14 @@ There are no public administrative routes. Cloudflare Tunnel on `192.168.1.109` 
 - Published packages: `/home/will/.local/share/reallycool-backend/data/releases`.
 - Staged packages: `/home/will/.local/share/reallycool-backend/data/incoming/VERSION`.
 
-The setup response uses ephemeral P-256 ECDH, HKDF-SHA256, and AES-256-GCM in addition to Cloudflare HTTPS. The server stores a hash of an unused setup code. Once redeemed, the encrypted envelope is bound to that request's device public key. Provider credentials stored on an endpoint remain recoverable by an administrator or malware running as that user; device-specific provider keys are the preferred future risk reduction.
+Setup codes contain four independently selected words from EFF's 7,776-word long passphrase list, providing about 51.7 bits of randomness. The list is cached under the backend data directory and accepted only when it matches the pinned SHA-256 checksum. The setup response uses ephemeral P-256 ECDH, HKDF-SHA256, and AES-256-GCM in addition to Cloudflare HTTPS. The server stores a hash of an unused setup code. Once redeemed, the encrypted envelope is bound to that request's device public key. Provider credentials stored on an endpoint remain recoverable by an administrator or malware running as that user; device-specific provider keys are the preferred future risk reduction.
+
+Before relying on code generation after a new backend deployment, verify the cached list and generator:
+
+```bash
+REALLYCOOL_DATA_DIR=$HOME/.local/share/reallycool-backend/data \
+  $HOME/.local/share/reallycool-backend/app/reallycool-backend verify-wordlist
+```
 
 ## Standard development cycle
 
@@ -107,7 +114,7 @@ Never rerun or overwrite the same version. If the release is wrong, revert the c
 
 ## Recipient setup
 
-Create a one-hour single-use code:
+Create a one-hour, four-word, single-use code:
 
 ```powershell
 ssh will@192.168.1.35 "REALLYCOOL_DATA_DIR=/home/will/.local/share/reallycool-backend/data /home/will/.local/share/reallycool-backend/app/reallycool-backend create-code 1"

@@ -19,7 +19,7 @@ REALLYCOOL_DATA_DIR=$HOME/.local/share/reallycool-backend/data \
   $HOME/.local/share/reallycool-backend/app/reallycool-backend create-code 1
 ```
 
-Send setup codes only to the intended recipient and expire them quickly. The server stores only a hash of an unused code. Redemption is rate-limited and bound to the requesting device key; the provider credentials are encrypted for that device in addition to HTTPS transport.
+Setup codes contain four independently selected words from [EFF's 7,776-word long passphrase list](https://www.eff.org/deeplinks/2016/07/new-wordlists-random-passphrases), providing about 51.7 bits of randomness. The official list is downloaded once, verified against a pinned SHA-256 checksum, and cached in the protected data directory. Send codes only to the intended recipient and expire them quickly. The server stores only a hash of an unused code. Redemption is rate-limited and bound to the requesting device key; the provider credentials are encrypted for that device in addition to HTTPS transport. Attribution and checksum details are in [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md).
 
 ## Credential rotation
 

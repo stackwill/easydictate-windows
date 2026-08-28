@@ -12,7 +12,7 @@ Les Joyeux Dictate is intended for non-technical Windows users. After the initia
 - Provider keys on Windows belong in Windows Credential Manager targets `EasyDictate/Groq` and `EasyDictate/OpenRouter` only.
 - Backend keys belong only in `/home/will/.local/share/reallycool-backend/data`, with directory mode `700` and key-file mode `600`.
 - Transfer keys with `tools/ReallyCool.Provisioner`; it uses SSH standard input. Do not replace this with command-line arguments or a public administrative API.
-- Setup codes are short-lived, single-use, randomly generated, and sent only to their intended recipient. Never commit or retain a code in notes.
+- Setup codes are four independently generated EFF-list words, short-lived, single-use, and sent only to their intended recipient. Never commit or retain a code in notes.
 - Keep backend administration SSH-only. Do not add public routes for creating codes, rotating keys, publishing releases, viewing logs, or changing configuration.
 - Keep update versions immutable. Never overwrite or silently republish an existing SemVer version.
 - Do not weaken Host filtering, request-size limits, rate limiting, security headers, systemd hardening, device-bound encryption, or atomic file promotion without an explicit security review.
