@@ -9,7 +9,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EasyDictate.App", "src\Easy
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EasyDictate.Core.Tests", "tests\EasyDictate.Core.Tests\EasyDictate.Core.Tests.csproj", "{442986C3-FBC3-4760-BF57-B52B5E85AC69}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LesJoyeuxDictate.KeyBundle", "tools\LesJoyeuxDictate.KeyBundle\LesJoyeuxDictate.KeyBundle.csproj", "{80D15825-E276-46F8-B8CD-E4F97F005068}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ReallyCool.Backend", "backend\ReallyCool.Backend\ReallyCool.Backend.csproj", "{B1C96F5C-32E3-44CB-B3DA-74E8ABED1BC9}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -29,9 +29,9 @@ Global
 		{442986C3-FBC3-4760-BF57-B52B5E85AC69}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{442986C3-FBC3-4760-BF57-B52B5E85AC69}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{442986C3-FBC3-4760-BF57-B52B5E85AC69}.Release|Any CPU.Build.0 = Release|Any CPU
-		{80D15825-E276-46F8-B8CD-E4F97F005068}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{80D15825-E276-46F8-B8CD-E4F97F005068}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{80D15825-E276-46F8-B8CD-E4F97F005068}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{80D15825-E276-46F8-B8CD-E4F97F005068}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B1C96F5C-32E3-44CB-B3DA-74E8ABED1BC9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B1C96F5C-32E3-44CB-B3DA-74E8ABED1BC9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B1C96F5C-32E3-44CB-B3DA-74E8ABED1BC9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B1C96F5C-32E3-44CB-B3DA-74E8ABED1BC9}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

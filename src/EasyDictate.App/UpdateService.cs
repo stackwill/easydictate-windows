@@ -1,14 +1,12 @@
 using Velopack;
-using Velopack.Sources;
 
 namespace EasyDictate.App;
 
 internal static class UpdateService
 {
-    private const string RepositoryUrl = "https://github.com/stackwill/easydictate-windows";
+    private const string UpdateUrl = "https://reallycool.lol/updates";
 
-    public static UpdateManager CreateManager() =>
-        new(new GithubSource(RepositoryUrl, accessToken: null, prerelease: false));
+    public static UpdateManager CreateManager() => new(UpdateUrl);
 
     public static void ApplyPendingUpdateBeforeStartup()
     {

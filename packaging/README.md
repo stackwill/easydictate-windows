@@ -1,29 +1,27 @@
 # Packaging and releases
 
-The repository uses Velopack and GitHub Releases. GitHub hosts both the installer and the update feed, so no separate server or Microsoft Store account is required.
+Velopack supplies the Windows installer and update engine. `reallycool.lol` is the customer-facing source of truth; GitHub is only source control and CI.
 
-## Normal release
+## Publish a release
 
-1. Make sure `main` is green and test the app on Windows.
-2. Choose a new SemVer version, such as `0.2.0`.
-3. Create and push an annotated tag:
+1. Finish testing and commit every change on `main`.
+2. Choose a version greater than every published version.
+3. From PowerShell run:
 
    ```powershell
-   git tag -a v0.2.0 -m "Les Joyeux Dictate 0.2.0"
-   git push origin v0.2.0
+   .\scripts\publish-server-release.ps1 -Version 0.2.0 -AllowUnsigned
    ```
 
-4. The **Publish Windows release** workflow tests the entire solution, produces a self-contained `win-x64` app, creates the unsigned Setup executable and delta packages, and publishes them to GitHub Releases.
-5. Install that Setup executable on a clean Windows account and test one update from the previous release before sharing it widely.
+The script refuses a dirty worktree, runs tests and a Release build, makes the self-contained installer and update packages, uploads them over SSH, asks the backend to validate and atomically promote the release, then verifies the public feed and installer URL. It downloads the preceding feed first so Velopack can produce efficient deltas.
 
-The workflow can also be started manually with an explicit version. This is useful for recovery, but tags are the normal auditable release route.
+Customers install from `https://reallycool.lol/download`. Installed copies check `https://reallycool.lol/updates`. An update downloaded in the background is applied on the next launch; the visible update button can apply it immediately.
 
-## Update behaviour
+## Rollback and recovery
 
-Installed copies check the repository's stable GitHub Releases in the background. A downloaded update is installed before the next app startup. The visible **Check for updates** button also allows an immediate restart. Portable development builds deliberately cannot update themselves.
+Never overwrite an already published version. Revert the bad code in Git, test it, give it a higher version, and publish it normally. Existing settings, history, and Windows Credential Manager entries survive updates.
 
-Releasing a newer version is the normal rollback mechanism: revert the unwanted code in Git, assign a version greater than the bad release, and publish it. User settings, credentials, and dictation history live outside the installation directory and survive updates.
+The backend promotes package files before feed metadata. A failed upload therefore remains invisible to clients. Keep the server data directory backed up, especially `releases`, `enrollments.json`, and the two provider-key files.
 
 ## Signing status
 
-Packages are intentionally unsigned for now. Windows will show an unknown-publisher warning. Do not describe the installer as signed or bypass Windows security settings. Code signing can be added later through Velopack's signing options without changing the update host.
+The pilot is deliberately unsigned, so Windows displays an unknown-publisher warning. `-AllowUnsigned` makes that exception explicit. Before wider or long-term distribution, add a trusted code-signing certificate and make the release script require a successful signature before upload.

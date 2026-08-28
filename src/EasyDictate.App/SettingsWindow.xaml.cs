@@ -1,7 +1,8 @@
 using EasyDictate.Core;
-using Microsoft.Win32;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Net.Http;
 using System.Windows;
 
 namespace EasyDictate.App;
@@ -54,22 +55,73 @@ public partial class SettingsWindow : Window
 
     private void Cancel_Click(object sender, RoutedEventArgs e) => DialogResult = false;
 
-    private void ImportSetupFile_Click(object sender, RoutedEventArgs e)
+    private async void CompleteSetup_Click(object sender, RoutedEventArgs e)
     {
-        var downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
-        var dialog = new Microsoft.Win32.OpenFileDialog
+        if (string.IsNullOrWhiteSpace(SetupCodeBox.Text))
         {
-            Title = "Choose your Les Joyeux Dictate setup file",
-            Filter = "Les Joyeux Dictate setup file|*.*",
-            CheckFileExists = true,
-            InitialDirectory = Directory.Exists(downloads) ? downloads : null,
-        };
+            ImportStatusText.Foreground = (System.Windows.Media.Brush)FindResource("GovDarkGrey");
+            ImportStatusText.Text = "Enter your setup code first.";
+            return;
+        }
 
-        if (dialog.ShowDialog(this) == true && KeyBundleImportFlow.Show(this, dialog.FileName, credentials))
+        CompleteSetupButton.IsEnabled = false;
+        SetupCodeBox.IsEnabled = false;
+        ImportStatusText.Foreground = (System.Windows.Media.Brush)FindResource("GovDarkGrey");
+        ImportStatusText.Text = "Completing setup…";
+        try
         {
+            var secrets = await EnrollmentClient.RedeemAsync(SetupCodeBox.Text);
+            SaveProviderCredentials(secrets);
+            SetupCodeBox.Clear();
+            ImportStatusText.Foreground = (System.Windows.Media.Brush)FindResource("GovGreen");
             ImportStatusText.Text = "Setup complete. You are ready to dictate.";
             GroqKeyBox.Clear();
             OpenRouterKeyBox.Clear();
+        }
+        catch (Exception exception) when (exception is InvalidDataException or HttpRequestException or TaskCanceledException or Win32Exception)
+        {
+            ImportStatusText.Foreground = new System.Windows.Media.SolidColorBrush(
+                System.Windows.Media.Color.FromRgb(212, 53, 28));
+            ImportStatusText.Text = exception switch
+            {
+                TaskCanceledException => "The setup service did not respond. Check the internet connection and try again.",
+                Win32Exception => "Windows could not save the setup details. Try again or ask for help.",
+                _ => exception.Message,
+            };
+        }
+        finally
+        {
+            CompleteSetupButton.IsEnabled = true;
+            SetupCodeBox.IsEnabled = true;
+        }
+    }
+
+    private void SaveProviderCredentials(ProviderCredentials secrets)
+    {
+        var previousGroq = credentials.Read(CredentialStore.GroqTarget);
+        var previousOpenRouter = credentials.Read(CredentialStore.OpenRouterTarget);
+        try
+        {
+            credentials.Write(CredentialStore.GroqTarget, secrets.GroqApiKey);
+            credentials.Write(CredentialStore.OpenRouterTarget, secrets.OpenRouterApiKey);
+        }
+        catch
+        {
+            RestoreCredential(CredentialStore.GroqTarget, previousGroq);
+            RestoreCredential(CredentialStore.OpenRouterTarget, previousOpenRouter);
+            throw;
+        }
+    }
+
+    private void RestoreCredential(string target, string? previousValue)
+    {
+        if (previousValue is null)
+        {
+            credentials.Delete(target);
+        }
+        else
+        {
+            credentials.Write(target, previousValue);
         }
     }
 

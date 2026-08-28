@@ -18,11 +18,12 @@
     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False">
       <StackPanel Margin="28,24,28,28">
         <TextBlock Text="Set up this app" FontSize="22" FontWeight="SemiBold" />
-        <TextBlock Margin="0,4,0,12" FontSize="15" Foreground="{StaticResource GovDarkGrey}"
-                   Text="If someone sent you a setup file, choose it below. You will then be asked for your setup PIN." />
-
-        <Button Style="{StaticResource SecondaryButton}" Content="Choose setup file"
-                HorizontalAlignment="Left" Margin="0,0,0,8" Click="ImportSetupFile_Click" />
+        <TextBlock Margin="0,4,0,8" FontSize="15" Foreground="{StaticResource GovDarkGrey}"
+                   Text="Enter the one-time setup code you were given. You only need to do this once." />
+        <TextBox x:Name="SetupCodeBox" MinHeight="40" Margin="0,0,0,8" MaxLength="40"
+                 CharacterCasing="Upper" AutomationProperties.Name="One-time setup code" />
+        <Button x:Name="CompleteSetupButton" Content="Complete setup"
+                HorizontalAlignment="Left" Margin="0,0,0,8" Click="CompleteSetup_Click" />
         <TextBlock x:Name="ImportStatusText" Margin="0,0,0,16" FontSize="14" FontWeight="SemiBold"
                    Foreground="{StaticResource GovGreen}" AutomationProperties.LiveSetting="Polite" />
 

@@ -23,7 +23,6 @@ public partial class MainWindow : Window
     private bool pasteWhenDone;
     private IntPtr pasteTargetWindow;
     private IntPtr lastExternalWindow;
-    private bool checkedDownloadsForSetup;
 
     public MainWindow()
     {
@@ -33,12 +32,11 @@ public partial class MainWindow : Window
         SourceInitialized += MainWindow_SourceInitialized;
         _ = new WindowInteropHelper(this).EnsureHandle();
         Deactivated += (_, _) => Dispatcher.BeginInvoke(CaptureExternalWindow);
-        Loaded += MainWindow_Loaded;
         Closed += (_, _) => DisposeServices();
 
         if (!HasRequiredSecrets)
         {
-            ShowStatus("Setup needed", "Open Settings and choose the setup file you were sent.");
+            ShowStatus("Setup needed", "Open Settings and enter your setup code.");
         }
 
         AppLog.Verbose(paths, settings, $"Application started. Version={Environment.Version}; OS={Environment.OSVersion}.");
@@ -47,11 +45,6 @@ public partial class MainWindow : Window
     public bool HasRequiredSecrets =>
         !string.IsNullOrWhiteSpace(credentials.Read(CredentialStore.GroqTarget))
         && (!settings.PolishGrammar || !string.IsNullOrWhiteSpace(credentials.Read(CredentialStore.OpenRouterTarget)));
-
-    private void MainWindow_Loaded(object sender, RoutedEventArgs e)
-    {
-        Dispatcher.BeginInvoke(TryImportDownloadedSetup);
-    }
 
     private void MainWindow_SourceInitialized(object? sender, EventArgs e)
     {
@@ -87,33 +80,7 @@ public partial class MainWindow : Window
             settings = settingsWindow.UpdatedSettings;
             ShowStatus(
                 HasRequiredSecrets ? "Settings saved" : "More setup needed",
-                HasRequiredSecrets ? "Ready when you are." : "Choose your setup file in Settings.");
-        }
-    }
-
-    private void TryImportDownloadedSetup()
-    {
-        if (checkedDownloadsForSetup || HasRequiredSecrets)
-        {
-            return;
-        }
-
-        checkedDownloadsForSetup = true;
-        var bundlePath = KeyBundleDiscovery.FindNewestInDownloads();
-        if (bundlePath is null)
-        {
-            return;
-        }
-
-        ShowStatus("We found your setup file", "Enter your setup PIN to finish setting up the app.");
-        if (KeyBundleImportFlow.Show(this, bundlePath, credentials))
-        {
-            ShowStatus("Setup complete", "You are ready to start dictating.");
-            AppLog.Verbose(paths, settings, "Encrypted setup file imported from Downloads.");
-        }
-        else
-        {
-            ShowStatus("Setup not finished", "Open Settings and choose your setup file when you are ready.");
+                HasRequiredSecrets ? "Ready when you are." : "Enter your setup code in Settings.");
         }
     }
 
@@ -127,7 +94,7 @@ public partial class MainWindow : Window
 
         if (!HasRequiredSecrets)
         {
-            ShowStatus("Setup needed", "Open Settings and choose your setup file.");
+            ShowStatus("Setup needed", "Open Settings and enter your setup code.");
             Show();
             Activate();
             return;
@@ -298,7 +265,7 @@ public partial class MainWindow : Window
 
             if (!silent)
             {
-                ShowStatus("Checking for updates", "Contacting GitHub Releases...");
+                ShowStatus("Checking for updates", "Contacting the Les Joyeux Dictate update service...");
             }
 
             var update = await manager.CheckForUpdatesAsync();
@@ -314,7 +281,7 @@ public partial class MainWindow : Window
             var version = update.TargetFullRelease.Version;
             if (!silent)
             {
-                ShowStatus("Downloading update", $"Version {version} is downloading from GitHub.");
+                ShowStatus("Downloading update", $"Version {version} is downloading securely.");
             }
 
             await manager.DownloadUpdatesAsync(update, progress =>

@@ -59,6 +59,14 @@ public sealed class CredentialStore
         }
     }
 
+    public void Delete(string target)
+    {
+        if (!CredDelete(target, GenericCredential, 0) && Marshal.GetLastWin32Error() != 1168)
+        {
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "Windows could not remove the saved API key.");
+        }
+    }
+
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct NativeCredential
     {
@@ -83,6 +91,10 @@ public sealed class CredentialStore
     [DllImport("advapi32.dll", EntryPoint = "CredReadW", CharSet = CharSet.Unicode, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool CredRead(string target, uint type, uint flags, out IntPtr credential);
+
+    [DllImport("advapi32.dll", EntryPoint = "CredDeleteW", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CredDelete(string target, uint type, uint flags);
 
     [DllImport("advapi32.dll")]
     private static extern void CredFree(IntPtr credential);

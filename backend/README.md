@@ -1,0 +1,34 @@
+# ReallyCool backend operations
+
+This small ASP.NET Core service has two jobs: serve Velopack releases and exchange a short-lived, single-use setup code for the two provider credentials. It listens on private port 9003; the separate Cloudflare Tunnel publishes `https://reallycool.lol` and provides TLS.
+
+The service never exposes an administrative web route. Administration requires the `will` SSH account. It runs as an unprivileged user service with systemd hardening, and its data is stored under `/home/will/.local/share/reallycool-backend/data`.
+
+## Routine commands
+
+```bash
+systemctl --user status reallycool-backend
+journalctl --user -u reallycool-backend --since today
+
+REALLYCOOL_DATA_DIR=$HOME/.local/share/reallycool-backend/data \
+  $HOME/.local/share/reallycool-backend/app/reallycool-backend status
+
+REALLYCOOL_DATA_DIR=$HOME/.local/share/reallycool-backend/data \
+  $HOME/.local/share/reallycool-backend/app/reallycool-backend create-code 1
+```
+
+Send setup codes only to the intended recipient and expire them quickly. The server stores only a hash of an unused code. Redemption is rate-limited and bound to the requesting device key; the provider credentials are encrypted for that device in addition to HTTPS transport.
+
+## Credential rotation
+
+Run the Windows provisioning helper from the administrator account that already has both keys in Credential Manager:
+
+```powershell
+.\.dotnet\dotnet.exe run --project tools\ReallyCool.Provisioner -- will@192.168.1.35
+```
+
+Then confirm `https://reallycool.lol/healthz` reports `enrollmentReady: true`. The helper sends keys on SSH standard input and never prints them or places them in command arguments.
+
+## Failure behaviour
+
+Already configured clients talk directly to Groq and OpenRouter, so dictation continues if this backend or Cloudflare Tunnel is down. During an outage, new setup and application updates pause. A database is intentionally unnecessary at this scale; the enrollment JSON file is protected by an exclusive lock and atomic replacement.

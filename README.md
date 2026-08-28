@@ -33,15 +33,13 @@ On first launch, open **Settings** and enter:
 
 They are stored in Windows Credential Manager, not in the JSON settings file.
 
-For a recipient who should not have to type the keys, create an encrypted setup file on the sender's computer:
+For a recipient, create a short-lived, single-use setup code on the backend:
 
 ```powershell
-dotnet run --project tools/LesJoyeuxDictate.KeyBundle -- "C:\path\to\output-folder"
+ssh will@192.168.1.35 "REALLYCOOL_DATA_DIR=/home/will/.local/share/reallycool-backend/data /home/will/.local/share/reallycool-backend/app/reallycool-backend create-code 1"
 ```
 
-The tool privately prompts for both API keys and a PIN or passphrase, then creates a file with a random extension. Send the file and the PIN by separate routes. A recipient chooses **Choose setup file** in Settings and enters the setup PIN. When setup is still needed, the app also looks in Downloads and offers the PIN screen automatically. The connection details are then placed in Windows Credential Manager.
-
-The filename and its unusual extension are camouflage, not security. Encryption uses AES-256-GCM with a key derived solely from the PIN/passphrase using PBKDF2-SHA256 (600,000 iterations). Prefer a long, unique passphrase: a six-digit numeric PIN can still be guessed offline by someone who obtains the file. The app never deletes the downloaded setup file automatically.
+Send the code to its intended recipient. They paste it into **Settings** and select **Complete setup**. The app redeems it over HTTPS, verifies and decrypts the device-bound response, then places the connection details in Windows Credential Manager. The code expires after one hour and cannot configure a second device. Provider keys remain recoverable by an administrator or malware running as that Windows user, so rotate them if a device is compromised.
 
 Settings also contains a **Custom system prompt** for replacements, preferred spellings, names, style rules, and other manuscript context. It is appended to the built-in editing prompt inside explicit user-input delimiters. Automatic paste is enabled by default and can be turned off there. Optional verbose logging records processing steps and timings without recording API keys or dictated text.
 
@@ -55,13 +53,13 @@ Install .NET 8, then run:
 
 The core library and its dependency-free tests run on macOS. The WPF application is cross-compiled for `win-x64`; microphone, hotkey, paste, startup, and installer smoke tests require Windows 10 22H2 or Windows 11.
 
-Every push is also built and published on a `windows-2022` GitHub Actions runner. The resulting workflow artifact is unsigned and intended for testing. Version tags invoke the separate release workflow described below.
+Every push is also built on a `windows-2022` GitHub Actions runner. Customer releases are deliberately published from a controlled Windows administrator machine to the private backend.
 
 ## Windows smoke test
 
 On a clean Windows test account:
 
-1. Install using the Setup executable from GitHub Releases, then choose the supplied setup file in Settings.
+1. Install from `https://reallycool.lol/download`, then enter a fresh setup code in Settings.
 2. Open Word or LibreOffice Writer and place the caret in a blank document.
 3. Exercise a short dictation, a 2-minute dictation, proper names, and a deliberate network failure.
 4. Confirm the raw and polished files exist in History.
@@ -69,6 +67,6 @@ On a clean Windows test account:
 
 ## Updates
 
-The app uses Velopack with this repository's GitHub Releases as its installer host and update feed; no Microsoft Store or separate web host is needed. Push a SemVer tag such as `v0.2.0` to run the release workflow and publish the unsigned installer, full package, delta package, and update metadata. Installed copies check stable releases in the background, verify downloaded packages, and install a ready update before the next launch. The **Check for updates** button can restart immediately after downloading.
+The app uses Velopack with `reallycool.lol` as its installer host and update feed. Run the controlled release script with a new SemVer version to test, package, upload, atomically promote, and verify a release. Installed copies check the feed in the background, verify downloaded packages, and install a ready update before the next launch. The **Check for updates** button can restart immediately after downloading.
 
 The installer is deliberately unsigned for now, so Windows will display an unknown-publisher warning. See `packaging/README.md` for the exact release and rollback procedure.
