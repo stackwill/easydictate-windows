@@ -45,7 +45,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
 & $dotnet publish src\EasyDictate.App\EasyDictate.App.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:Version=$Version --output $publishDirectory
 if ($LASTEXITCODE -ne 0) { throw 'Publish failed.' }
 
-$feedProbe = Invoke-WebRequest -Uri "$PublicBaseUrl/updates/releases.win.json" -Method Head -TimeoutSec 15 -SkipHttpErrorCheck
+$feedProbe = Invoke-WebRequest -Uri "$PublicBaseUrl/updates/releases.win.json" -TimeoutSec 15 -SkipHttpErrorCheck
 if ($feedProbe.StatusCode -eq 200) {
     & $dotnet tool run vpk -- download http --url "$PublicBaseUrl/updates" --outputDir $releaseDirectory
     if ($LASTEXITCODE -ne 0) { throw 'Could not download the previous release feed.' }
@@ -79,7 +79,13 @@ Get-ChildItem -LiteralPath $releaseDirectory -File | ForEach-Object {
 if ($LASTEXITCODE -ne 0) { throw 'The server rejected the release.' }
 
 $feed = Invoke-RestMethod -Uri "$PublicBaseUrl/updates/releases.win.json" -TimeoutSec 20
-Invoke-WebRequest -Uri "$PublicBaseUrl/download" -Method Head -TimeoutSec 20 | Out-Null
+$installerProbe = Join-Path $env:TEMP "les-joyeux-dictate-installer-probe-$PID.tmp"
+try {
+    $installerResponse = Invoke-WebRequest -Uri "$PublicBaseUrl/download" -Headers @{ Range = 'bytes=0-0' } -OutFile $installerProbe -TimeoutSec 20
+    if ($installerResponse.StatusCode -notin 200, 206) { throw "Installer verification returned HTTP $($installerResponse.StatusCode)." }
+} finally {
+    Remove-Item -LiteralPath $installerProbe -Force -ErrorAction SilentlyContinue
+}
 Write-Host "Published Les Joyeux Dictate $Version from commit $(& git rev-parse --short HEAD)."
 Write-Host "Installer: $PublicBaseUrl/download"
 Write-Host "Feed contains $(@($feed).Count) release document(s)."
