@@ -2,6 +2,9 @@ $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 
 $root = Split-Path -Parent $PSScriptRoot
+$dotnet = Join-Path $root ".dotnet/dotnet.exe"
+if (-not (Test-Path $dotnet)) { $dotnet = "dotnet" }
+$solution = Join-Path $root "EasyDictate.sln"
 $coreTests = Join-Path $root "tests/EasyDictate.Core.Tests/EasyDictate.Core.Tests.csproj"
 $app = Join-Path $root "src/EasyDictate.App/EasyDictate.App.csproj"
 $artifactDirectory = Join-Path $root "artifacts/win-x64"
@@ -12,7 +15,7 @@ function Invoke-CheckedDotNet {
         [string[]] $Arguments
     )
 
-    $lines = @(& dotnet @Arguments 2>&1 | ForEach-Object { "$_"; Write-Host "$_" })
+    $lines = @(& $dotnet @Arguments 2>&1 | ForEach-Object { "$_"; Write-Host "$_" })
     if ($LASTEXITCODE -eq 0) { return }
 
     $detail = (($lines | Select-Object -Last 30) -join "`n")
@@ -25,9 +28,9 @@ Invoke-CheckedDotNet "Core checks" @(
     "run", "--project", $coreTests, "--configuration", "Release"
 )
 
-# This is a clean runner: the core test restore does not restore the WPF/NAudio project.
-Invoke-CheckedDotNet "Windows application build" @(
-    "build", $app, "--configuration", "Release"
+# Build the entire solution so CI covers the Windows app, shared core, tests, and backend.
+Invoke-CheckedDotNet "Full solution build" @(
+    "build", $solution, "--configuration", "Release"
 )
 
 Invoke-CheckedDotNet "Windows publish" @(

@@ -1,5 +1,7 @@
 # Packaging and releases
 
+This page is a packaging summary. The mandatory release gates and clean-install/update test are defined in [`AGENTS.md`](../AGENTS.md) and [`docs/MAINTAINER_RUNBOOK.md`](../docs/MAINTAINER_RUNBOOK.md); current public versions are recorded in [`docs/DEPLOYMENT_STATE.md`](../docs/DEPLOYMENT_STATE.md).
+
 Velopack supplies the Windows installer and update engine. `reallycool.lol` is the customer-facing source of truth; GitHub is only source control and CI.
 
 ## Publish a release

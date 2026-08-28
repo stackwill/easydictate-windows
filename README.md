@@ -2,6 +2,8 @@
 
 An accessible Windows companion for dictating into Microsoft Word and other publishing applications.
 
+Maintainers and future development sessions must begin with [`AGENTS.md`](AGENTS.md), then consult the [maintainer runbook](docs/MAINTAINER_RUNBOOK.md) and [deployment-state ledger](docs/DEPLOYMENT_STATE.md). Those documents define the mandatory development, security, release, verification, and handoff gates.
+
 ## First-release workflow
 
 1. Start Les Joyeux Dictate. Its window remains in the taskbar until you close it.
@@ -26,7 +28,7 @@ Use the global shortcut while the caret is in the document for automatic inserti
 
 ## Required secrets
 
-On first launch, open **Settings** and enter:
+On first launch, most recipients open **Settings** and enter the one-time setup code supplied by the maintainer. Manual entry remains available behind the advanced connection-details section for recovery:
 
 - a Groq API key for speech recognition;
 - an OpenRouter API key for grammar correction.

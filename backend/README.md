@@ -1,5 +1,7 @@
 # ReallyCool backend operations
 
+The complete operating, deployment, recovery, and incident procedures are in [`docs/MAINTAINER_RUNBOOK.md`](../docs/MAINTAINER_RUNBOOK.md). Mutable production facts and open controls are maintained in [`docs/DEPLOYMENT_STATE.md`](../docs/DEPLOYMENT_STATE.md).
+
 This small ASP.NET Core service has two jobs: serve Velopack releases and exchange a short-lived, single-use setup code for the two provider credentials. It listens on private port 9003; the separate Cloudflare Tunnel publishes `https://reallycool.lol` and provides TLS.
 
 The service never exposes an administrative web route. Administration requires the `will` SSH account. It runs as an unprivileged user service with systemd hardening, and its data is stored under `/home/will/.local/share/reallycool-backend/data`.
