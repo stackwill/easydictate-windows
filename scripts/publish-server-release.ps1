@@ -81,8 +81,10 @@ if ($LASTEXITCODE -ne 0) { throw 'The server rejected the release.' }
 $feed = Invoke-RestMethod -Uri "$PublicBaseUrl/updates/releases.win.json" -TimeoutSec 20
 $installerProbe = Join-Path $env:TEMP "les-joyeux-dictate-installer-probe-$PID.tmp"
 try {
-    $installerResponse = Invoke-WebRequest -Uri "$PublicBaseUrl/download" -Headers @{ Range = 'bytes=0-0' } -OutFile $installerProbe -TimeoutSec 20
-    if ($installerResponse.StatusCode -notin 200, 206) { throw "Installer verification returned HTTP $($installerResponse.StatusCode)." }
+    Invoke-WebRequest -Uri "$PublicBaseUrl/download" -Headers @{ Range = 'bytes=0-0' } -OutFile $installerProbe -TimeoutSec 20
+    if (-not (Test-Path $installerProbe) -or (Get-Item $installerProbe).Length -ne 1) {
+        throw 'Installer verification did not return the requested byte.'
+    }
 } finally {
     Remove-Item -LiteralPath $installerProbe -Force -ErrorAction SilentlyContinue
 }

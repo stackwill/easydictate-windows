@@ -308,6 +308,11 @@ static void PromoteRelease(string dataDirectory, string version)
     var incoming = Path.Combine(dataDirectory, "incoming", version);
     var destination = Path.Combine(dataDirectory, "releases");
     var setupName = "Stackwill.LesJoyeuxDictate-win-Setup.exe";
+    if (Directory.Exists(destination)
+        && Directory.EnumerateFiles(destination, $"*-{version}-full.nupkg").Any())
+    {
+        throw new InvalidOperationException($"Release {version} is already published and cannot be overwritten.");
+    }
     var required = new[] { setupName, "releases.win.json", "assets.win.json", "RELEASES" };
     foreach (var name in required)
     {
