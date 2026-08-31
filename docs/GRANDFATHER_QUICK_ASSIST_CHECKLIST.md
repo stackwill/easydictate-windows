@@ -7,7 +7,7 @@ Use this for the first installation on a clean Windows computer. The aim is to f
 - Confirm the computer is 64-bit Windows 10 or Windows 11 and has a working microphone.
 - Confirm Quick Assist is working and the computer can open `https://reallycool.lol/healthz`.
 - Confirm `https://reallycool.lol/download` downloads the current installer.
-- Generate a fresh four-word setup code immediately before the call with `.\scripts\new-setup-code.ps1`. It expires after one hour and works once.
+- Generate a fresh four-word setup code immediately before the call with `ssh will@192.168.1.35 ~/.local/bin/new-setup-code.sh`. It expires after one hour and works once.
 - Keep the code-generation command ready in case a replacement is needed. Generate a replacement only after abandoning the first code. Never retain either code in notes or screenshots.
 - Close apps that could use the global `Ctrl+Alt+Space` shortcut.
 - Because the pilot installer is unsigned, expect the browser and Windows SmartScreen to warn that it is uncommon. Verify the download is from `reallycool.lol`; do not describe it as signed.

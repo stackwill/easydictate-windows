@@ -116,11 +116,11 @@ Never rerun or overwrite the same version. If the release is wrong, revert the c
 
 Create a one-hour, four-word, single-use code:
 
-```powershell
-.\scripts\new-setup-code.ps1
+```bash
+~/.local/bin/new-setup-code.sh
 ```
 
-The script uses SSH administration and defaults to a one-hour lifetime. A different lifetime from 1 to 168 hours can be selected with `-ValidForHours`, but keep it as short as the assisted setup permits. Send the displayed words directly to the intended recipient. They install from `https://reallycool.lol/download`, open Settings, enter the code, and choose **Complete setup**. Confirm dictation and automatic paste before ending the assisted session. Do not retain the code in tickets, notes, shell scripts, terminal transcripts, or screenshots.
+Run that command after connecting to `will@192.168.1.35` over SSH. From Windows, the equivalent one-liner is `ssh will@192.168.1.35 ~/.local/bin/new-setup-code.sh`. The server script defaults to a one-hour lifetime. A different lifetime from 1 to 168 hours can be passed as its only argument, but keep it as short as the assisted setup permits. Send the displayed words directly to the intended recipient. They install from `https://reallycool.lol/download`, open Settings, enter the code, and choose **Complete setup**. Confirm dictation and automatic paste before ending the assisted session. Do not retain the code in tickets, notes, shell scripts, terminal transcripts, or screenshots.
 
 ## Provider-key rotation
 

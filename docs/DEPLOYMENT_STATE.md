@@ -54,6 +54,7 @@ This file records mutable production facts. Update it after every client release
 - A second attempt to promote `0.2.0` was rejected as immutable.
 - GitHub Windows CI completed successfully for the recorded production code baseline in run `33445385270`.
 - Backend service remained active on build `20260828-5`; data directory mode was `700` and both provider-key files remained `600` after the client release.
+- Private setup-code helper installed as `/home/will/.local/bin/new-setup-code.sh`, owned by `will` with mode `700`; shell syntax and invalid-input handling were verified without creating a live code.
 
 ## Open controls and required follow-up
 
