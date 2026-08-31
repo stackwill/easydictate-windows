@@ -12,7 +12,7 @@ public partial class MainWindow : Window
 {
     private readonly AppPaths paths = AppPaths.ForCurrentUser();
     private readonly CredentialStore credentials = new();
-    private readonly HttpClient httpClient = new() { Timeout = TimeSpan.FromMinutes(3) };
+    private readonly HttpClient httpClient = new() { Timeout = Timeout.InfiniteTimeSpan };
     private readonly WindowsAudioRecorder recorder = new();
     private readonly GlobalHotKey hotKey = new();
     private readonly ClipboardPaster paster = new();
@@ -23,23 +23,39 @@ public partial class MainWindow : Window
     private bool pasteWhenDone;
     private IntPtr pasteTargetWindow;
     private IntPtr lastExternalWindow;
+    private string? lastErrorDetails;
 
     public MainWindow()
     {
         InitializeComponent();
         paths.EnsureCreated();
-        settings = AppSettings.Load(paths.SettingsFile);
+        settings = SafeSettingsLoader.Load(paths, out var settingsWarning);
         SourceInitialized += MainWindow_SourceInitialized;
         _ = new WindowInteropHelper(this).EnsureHandle();
         Deactivated += (_, _) => Dispatcher.BeginInvoke(CaptureExternalWindow);
         Closed += (_, _) => DisposeServices();
 
-        if (!HasRequiredSecrets)
+        if (settingsWarning is not null)
         {
-            ShowStatus("Setup needed", "Open Settings and enter your setup code.");
+            ShowError(settingsWarning, "Settings were reset safely",
+                "The saved settings file was unreadable, so safe defaults are being used. Your history and setup details were not removed.");
+        }
+        else
+        {
+            try
+            {
+                if (!HasRequiredSecrets)
+                {
+                    ShowStatus("Setup needed", "Open Settings and enter your setup code.");
+                }
+            }
+            catch (Exception exception)
+            {
+                ShowFailure(exception, "Reading saved setup details");
+            }
         }
 
-        AppLog.Verbose(paths, settings, $"Application started. Version={Environment.Version}; OS={Environment.OSVersion}.");
+        AppLog.Info(paths, $"Application started. AppVersion={GetType().Assembly.GetName().Version}; OS={Environment.OSVersion}.");
     }
 
     public bool HasRequiredSecrets =>
@@ -56,8 +72,9 @@ public partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            AppLog.Error(paths, exception);
-            ShowStatus("Shortcut unavailable", "Ctrl+Alt+Space is already in use. The large recording button still works.");
+            var report = ClientError.Capture(paths, "Registering Ctrl+Alt+Space", exception);
+            ShowError(report, "Shortcut unavailable",
+                "Ctrl+Alt+Space is already in use. Use the large recording button instead.");
         }
     }
 
@@ -73,14 +90,26 @@ public partial class MainWindow : Window
 
     private void Settings_Click(object sender, RoutedEventArgs e)
     {
-        AppLog.Verbose(paths, settings, "Settings opened.");
-        var settingsWindow = new SettingsWindow(paths, credentials, settings) { Owner = this };
-        if (settingsWindow.ShowDialog() == true)
+        OpenSettings();
+    }
+
+    private void OpenSettings()
+    {
+        try
         {
-            settings = settingsWindow.UpdatedSettings;
-            ShowStatus(
-                HasRequiredSecrets ? "Settings saved" : "More setup needed",
-                HasRequiredSecrets ? "Ready when you are." : "Enter your setup code in Settings.");
+            AppLog.Verbose(paths, settings, "Settings opened.");
+            var settingsWindow = new SettingsWindow(paths, credentials, settings) { Owner = this };
+            if (settingsWindow.ShowDialog() == true)
+            {
+                settings = settingsWindow.UpdatedSettings;
+                ShowStatus(
+                    HasRequiredSecrets ? "Settings saved" : "More setup needed",
+                    HasRequiredSecrets ? "Ready when you are." : "Enter your setup code in Settings.");
+            }
+        }
+        catch (Exception exception)
+        {
+            ShowFailure(exception, "Opening or saving settings");
         }
     }
 
@@ -92,11 +121,19 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (!HasRequiredSecrets)
+        try
         {
-            ShowStatus("Setup needed", "Open Settings and enter your setup code.");
-            Show();
-            Activate();
+            if (!HasRequiredSecrets)
+            {
+                ShowStatus("Setup needed", "Open Settings and enter your four-word setup code.");
+                Show();
+                Activate();
+                return;
+            }
+        }
+        catch (Exception exception)
+        {
+            ShowFailure(exception, "Reading saved setup details");
             return;
         }
 
@@ -120,7 +157,7 @@ public partial class MainWindow : Window
         catch (Exception exception)
         {
             sessionLock.Release();
-            ShowFailure(exception);
+            ShowFailure(exception, "Starting microphone recording");
         }
     }
 
@@ -138,6 +175,7 @@ public partial class MainWindow : Window
         string raw = string.Empty;
         string? polished = null;
         string? grammarWarning = null;
+        ClientErrorReport? grammarReport = null;
         var id = SessionStore.NewId();
         try
         {
@@ -146,10 +184,12 @@ public partial class MainWindow : Window
             AppLog.Verbose(paths, settings, $"Audio capture completed after {timer.ElapsedMilliseconds} ms.");
 
             var transcriptionTimer = Stopwatch.StartNew();
+            using var transcriptionTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(75));
             raw = await new TranscriptionClient(httpClient).TranscribeAsync(
                 audioPath,
                 credentials.Read(CredentialStore.GroqTarget)!,
-                settings);
+                settings,
+                transcriptionTimeout.Token);
             AppLog.Verbose(paths, settings,
                 $"Transcription completed in {transcriptionTimer.ElapsedMilliseconds} ms; characters={raw.Length}.");
 
@@ -159,18 +199,20 @@ public partial class MainWindow : Window
                 var grammarTimer = Stopwatch.StartNew();
                 try
                 {
+                    using var grammarTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(45));
                     polished = await new GrammarClient(httpClient).PolishAsync(
                         raw,
                         credentials.Read(CredentialStore.OpenRouterTarget)!,
                         settings.GrammarModel,
-                        settings.CustomSystemPrompt);
+                        settings.CustomSystemPrompt,
+                        grammarTimeout.Token);
                     AppLog.Verbose(paths, settings,
                         $"Grammar correction completed in {grammarTimer.ElapsedMilliseconds} ms; characters={polished.Length}.");
                 }
                 catch (Exception grammarException)
                 {
-                    grammarWarning = grammarException.Message;
-                    AppLog.Error(paths, grammarException);
+                    grammarReport = ClientError.Capture(paths, "Correcting grammar and punctuation", grammarException);
+                    grammarWarning = $"{grammarReport.Reference}: {grammarReport.Heading}";
                 }
             }
 
@@ -181,36 +223,69 @@ public partial class MainWindow : Window
 
             TranscriptBox.Text = polished;
             paster.Copy(polished);
-            if (pasteWhenDone && paster.TryPasteIntoWindow(pasteTargetWindow))
+            var pasted = false;
+            ClientErrorReport? pasteWarning = null;
+            if (pasteWhenDone)
             {
-                ShowStatus(
-                    grammarWarning is null ? "Text inserted" : "Text inserted without grammar correction",
-                    grammarWarning is null
-                        ? "The corrected text was pasted."
-                        : "The writing service was unavailable, so the raw transcript was pasted.");
+                try
+                {
+                    pasted = paster.TryPasteIntoWindow(pasteTargetWindow);
+                }
+                catch (Exception pasteException)
+                {
+                    pasteWarning = ClientError.Capture(paths, "Pasting completed text", pasteException);
+                }
+            }
+
+            if (pasted)
+            {
+                if (grammarWarning is null)
+                {
+                    ShowStatus("Text inserted", "The corrected text was pasted.");
+                }
+                else
+                {
+                    ShowError(grammarReport!, "Text inserted without grammar correction",
+                        "The raw transcript was pasted. You can continue working, or copy the error details for help.");
+                }
                 AppLog.Verbose(paths, settings, "Text copied and paste keystroke sent.");
+            }
+            else if (pasteWarning is not null)
+            {
+                ShowError(pasteWarning, "Text copied, but not inserted",
+                    "Return to your document and press Ctrl+V. The text is safe on the clipboard.");
             }
             else
             {
-                ShowStatus("Text copied", "Return to your document and press Ctrl+V.");
+                if (grammarWarning is null)
+                {
+                    ShowStatus("Text copied", "Return to your document and press Ctrl+V.");
+                }
+                else
+                {
+                    ShowError(grammarReport!, "Text copied without grammar correction",
+                        "Return to your document and press Ctrl+V. The raw transcript is safe on the clipboard.");
+                }
                 AppLog.Verbose(paths, settings, "Text copied to clipboard.");
             }
         }
         catch (Exception exception)
         {
+            var report = ClientError.Capture(paths, "Processing dictation", exception);
             if (audioPath is not null && File.Exists(audioPath))
             {
                 try
                 {
                     await new SessionStore(paths).SaveAsync(new DictationSession(
-                        id, DateTimeOffset.UtcNow, audioPath, raw, polished, exception.Message));
+                        id, DateTimeOffset.UtcNow, audioPath, raw, polished,
+                        $"{report.Reference}: {report.Heading}"));
                 }
                 catch
                 {
                     // Keep the original audio at its existing path if the history write also fails.
                 }
             }
-            ShowFailure(exception);
+            ShowError(report);
         }
         finally
         {
@@ -320,10 +395,11 @@ public partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            AppLog.Error(paths, exception);
+            var report = ClientError.Capture(paths, "Checking for updates", exception);
             if (!silent)
             {
-                ShowStatus("Could not check for updates", "Check your internet connection and try again.");
+                ShowError(report, "Could not check for updates",
+                    "Check the internet connection and try again. Dictation will still work normally.");
             }
         }
         finally
@@ -332,20 +408,54 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ShowFailure(Exception exception)
+    private void ShowFailure(Exception exception, string operation)
     {
-        AppLog.Error(paths, exception);
-        ShowStatus("Les Joyeux Dictate needs attention", FriendlyError.Message(exception));
+        ShowError(ClientError.Capture(paths, operation, exception));
+    }
+
+    private void ShowError(ClientErrorReport report, string? heading = null, string? message = null)
+    {
+        lastErrorDetails = report.SafeDetails;
+        ShowStatusCore(
+            heading ?? report.Heading,
+            $"{message ?? report.Message} Reference: {report.Reference}",
+            showErrorActions: true);
     }
 
     private void ShowStatus(string title, string detail)
+        => ShowStatusCore(title, detail, showErrorActions: false);
+
+    private void ShowStatusCore(string title, string detail, bool showErrorActions)
     {
         Dispatcher.Invoke(() =>
         {
             StatusHeading.Text = title;
             StatusDetail.Text = detail;
+            ErrorActionsPanel.Visibility = showErrorActions ? Visibility.Visible : Visibility.Collapsed;
+            CopyErrorDetailsButton.Content = "Copy error details";
         });
     }
+
+    private void CopyErrorDetails_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(lastErrorDetails))
+        {
+            return;
+        }
+
+        try
+        {
+            Clipboard.SetText(lastErrorDetails);
+            CopyErrorDetailsButton.Content = "Details copied";
+        }
+        catch (Exception exception)
+        {
+            var report = ClientError.Capture(paths, "Copying error details", exception);
+            StatusDetail.Text = $"Windows could not copy the details. Open Settings and use Open log folder. Reference: {report.Reference}";
+        }
+    }
+
+    private void OpenSettingsFromError_Click(object sender, RoutedEventArgs e) => OpenSettings();
 
     private void DisposeServices()
     {

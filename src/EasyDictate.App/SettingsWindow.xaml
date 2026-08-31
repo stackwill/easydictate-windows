@@ -26,6 +26,9 @@
                 HorizontalAlignment="Left" Margin="0,0,0,8" Click="CompleteSetup_Click" />
         <TextBlock x:Name="ImportStatusText" Margin="0,0,0,16" FontSize="14" FontWeight="SemiBold"
                    Foreground="{StaticResource GovGreen}" AutomationProperties.LiveSetting="Polite" />
+        <Button x:Name="CopySetupErrorButton" Style="{StaticResource SecondaryButton}"
+                Content="Copy error details" HorizontalAlignment="Left" Margin="0,-8,0,16"
+                Visibility="Collapsed" Click="CopySetupError_Click" />
 
         <Expander Header="Enter connection details manually" Margin="0,0,0,22">
           <StackPanel Margin="0,12,0,0">

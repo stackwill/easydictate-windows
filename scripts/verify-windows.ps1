@@ -6,6 +6,7 @@ $dotnet = Join-Path $root ".dotnet/dotnet.exe"
 if (-not (Test-Path $dotnet)) { $dotnet = "dotnet" }
 $solution = Join-Path $root "EasyDictate.sln"
 $coreTests = Join-Path $root "tests/EasyDictate.Core.Tests/EasyDictate.Core.Tests.csproj"
+$appTests = Join-Path $root "tests/EasyDictate.App.Tests/EasyDictate.App.Tests.csproj"
 $app = Join-Path $root "src/EasyDictate.App/EasyDictate.App.csproj"
 $artifactDirectory = Join-Path $root "artifacts/win-x64"
 
@@ -31,6 +32,10 @@ Invoke-CheckedDotNet "Core checks" @(
 # Build the entire solution so CI covers the Windows app, shared core, tests, and backend.
 Invoke-CheckedDotNet "Full solution build" @(
     "build", $solution, "--configuration", "Release"
+)
+
+Invoke-CheckedDotNet "Windows diagnostic checks" @(
+    "run", "--project", $appTests, "--configuration", "Release"
 )
 
 Invoke-CheckedDotNet "Windows publish" @(

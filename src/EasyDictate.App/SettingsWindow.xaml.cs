@@ -1,8 +1,6 @@
 using EasyDictate.Core;
-using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
-using System.Net.Http;
 using System.Windows;
 
 namespace EasyDictate.App;
@@ -11,6 +9,7 @@ public partial class SettingsWindow : Window
 {
     private readonly AppPaths paths;
     private readonly CredentialStore credentials;
+    private string? lastErrorDetails;
 
     public SettingsWindow(AppPaths paths, CredentialStore credentials, AppSettings settings)
     {
@@ -29,28 +28,25 @@ public partial class SettingsWindow : Window
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
-        if (!string.IsNullOrWhiteSpace(GroqKeyBox.Password))
+        try
         {
-            credentials.Write(CredentialStore.GroqTarget, GroqKeyBox.Password.Trim());
-            GroqKeyBox.Clear();
-        }
+            SaveManualCredentialsTransactionally();
 
-        if (!string.IsNullOrWhiteSpace(OpenRouterKeyBox.Password))
-        {
-            credentials.Write(CredentialStore.OpenRouterTarget, OpenRouterKeyBox.Password.Trim());
-            OpenRouterKeyBox.Clear();
+            UpdatedSettings = UpdatedSettings with
+            {
+                CustomSystemPrompt = CustomSystemPromptBox.Text.Trim(),
+                PolishGrammar = PolishCheckBox.IsChecked == true,
+                PasteAutomatically = AutoPasteCheckBox.IsChecked == true,
+                VerboseDebugLogging = VerboseLoggingCheckBox.IsChecked == true,
+            };
+            UpdatedSettings.Save(paths.SettingsFile);
+            AppLog.Info(paths, "Settings saved successfully.");
+            DialogResult = true;
         }
-
-        UpdatedSettings = UpdatedSettings with
+        catch (Exception exception)
         {
-            CustomSystemPrompt = CustomSystemPromptBox.Text.Trim(),
-            PolishGrammar = PolishCheckBox.IsChecked == true,
-            PasteAutomatically = AutoPasteCheckBox.IsChecked == true,
-            VerboseDebugLogging = VerboseLoggingCheckBox.IsChecked == true,
-        };
-        UpdatedSettings.Save(paths.SettingsFile);
-        AppLog.Verbose(paths, UpdatedSettings, "Settings saved.");
-        DialogResult = true;
+            ShowSettingsError("Saving settings", exception);
+        }
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e) => DialogResult = false;
@@ -68,6 +64,8 @@ public partial class SettingsWindow : Window
         SetupCodeBox.IsEnabled = false;
         ImportStatusText.Foreground = (System.Windows.Media.Brush)FindResource("GovDarkGrey");
         ImportStatusText.Text = "Completing setup…";
+        CopySetupErrorButton.Visibility = Visibility.Collapsed;
+        AppLog.Info(paths, "Four-word setup started.");
         try
         {
             var secrets = await EnrollmentClient.RedeemAsync(SetupCodeBox.Text);
@@ -75,19 +73,13 @@ public partial class SettingsWindow : Window
             SetupCodeBox.Clear();
             ImportStatusText.Foreground = (System.Windows.Media.Brush)FindResource("GovGreen");
             ImportStatusText.Text = "Setup complete. You are ready to dictate.";
+            AppLog.Info(paths, "Four-word setup completed and credentials were saved.");
             GroqKeyBox.Clear();
             OpenRouterKeyBox.Clear();
         }
-        catch (Exception exception) when (exception is InvalidDataException or HttpRequestException or TaskCanceledException or Win32Exception)
+        catch (Exception exception)
         {
-            ImportStatusText.Foreground = new System.Windows.Media.SolidColorBrush(
-                System.Windows.Media.Color.FromRgb(212, 53, 28));
-            ImportStatusText.Text = exception switch
-            {
-                TaskCanceledException => "The setup service did not respond. Check the internet connection and try again.",
-                Win32Exception => "Windows could not save the setup details. Try again or ask for help.",
-                _ => exception.Message,
-            };
+            ShowSettingsError("Completing initial setup", exception);
         }
         finally
         {
@@ -113,6 +105,39 @@ public partial class SettingsWindow : Window
         }
     }
 
+    private void SaveManualCredentialsTransactionally()
+    {
+        var newGroq = GroqKeyBox.Password.Trim();
+        var newOpenRouter = OpenRouterKeyBox.Password.Trim();
+        if (newGroq.Length == 0 && newOpenRouter.Length == 0)
+        {
+            return;
+        }
+
+        var previousGroq = credentials.Read(CredentialStore.GroqTarget);
+        var previousOpenRouter = credentials.Read(CredentialStore.OpenRouterTarget);
+        try
+        {
+            if (newGroq.Length > 0)
+            {
+                credentials.Write(CredentialStore.GroqTarget, newGroq);
+            }
+            if (newOpenRouter.Length > 0)
+            {
+                credentials.Write(CredentialStore.OpenRouterTarget, newOpenRouter);
+            }
+
+            GroqKeyBox.Clear();
+            OpenRouterKeyBox.Clear();
+        }
+        catch
+        {
+            RestoreCredential(CredentialStore.GroqTarget, previousGroq);
+            RestoreCredential(CredentialStore.OpenRouterTarget, previousOpenRouter);
+            throw;
+        }
+    }
+
     private void RestoreCredential(string target, string? previousValue)
     {
         if (previousValue is null)
@@ -129,8 +154,15 @@ public partial class SettingsWindow : Window
 
     private void OpenLogFolder_Click(object sender, RoutedEventArgs e)
     {
-        paths.EnsureCreated();
-        Process.Start(new ProcessStartInfo { FileName = paths.RootDirectory, UseShellExecute = true });
+        try
+        {
+            paths.EnsureCreated();
+            Process.Start(new ProcessStartInfo { FileName = paths.RootDirectory, UseShellExecute = true });
+        }
+        catch (Exception exception)
+        {
+            ShowSettingsError("Opening the log folder", exception);
+        }
     }
 
     private void RefreshLog()
@@ -145,5 +177,36 @@ public partial class SettingsWindow : Window
         using var reader = new StreamReader(stream);
         DebugLogBox.Text = reader.ReadToEnd();
         DebugLogBox.ScrollToEnd();
+    }
+
+    private void ShowSettingsError(string operation, Exception exception)
+    {
+        var report = ClientError.Capture(paths, operation, exception);
+        lastErrorDetails = report.SafeDetails;
+        ImportStatusText.Foreground = new System.Windows.Media.SolidColorBrush(
+            System.Windows.Media.Color.FromRgb(212, 53, 28));
+        ImportStatusText.Text = $"{report.Heading}. {report.Message} Reference: {report.Reference}";
+        CopySetupErrorButton.Content = "Copy error details";
+        CopySetupErrorButton.Visibility = Visibility.Visible;
+        RefreshLog();
+    }
+
+    private void CopySetupError_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(lastErrorDetails))
+        {
+            return;
+        }
+
+        try
+        {
+            Clipboard.SetText(lastErrorDetails);
+            CopySetupErrorButton.Content = "Details copied";
+        }
+        catch (Exception exception)
+        {
+            var report = ClientError.Capture(paths, "Copying setup error details", exception);
+            ImportStatusText.Text = $"Windows could not copy the details. Use Open log folder below. Reference: {report.Reference}";
+        }
     }
 }
