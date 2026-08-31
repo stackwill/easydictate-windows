@@ -1,6 +1,6 @@
 # Deployment state ledger
 
-Last verified: **2026-08-28, Europe/London**
+Last verified: **2026-08-31, Europe/London**
 
 This file records mutable production facts. Update it after every client release, backend deployment, credential rotation, domain/tunnel change, or completed security control. Do not place secrets or live setup codes here.
 
@@ -10,14 +10,15 @@ This file records mutable production facts. Update it after every client release
 | --- | --- |
 | Repository | `https://github.com/stackwill/easydictate-windows` |
 | Branch | `main` |
-| Production code baseline | `35a2885` — Use four-word setup passphrases |
-| Baseline Windows CI | Passed for `35a2885`; run `33192208180` |
-| Public client version | `0.2.1` |
-| Release source commit | `35a2885` |
+| Production code baseline | `fb9ae8d` — Improve client recovery and diagnostic reporting |
+| Baseline Windows CI | Passed for `fb9ae8d`; run `33445385270` |
+| Public client version | `0.2.2` |
+| Release source commit | `fb9ae8d` |
 | Installer | `https://reallycool.lol/download` |
 | Update feed | `https://reallycool.lol/updates` |
-| Full-package SHA-256 | `DF908A0A1FA08FA01432746FC2CA2CAA5973E06EA71ADFFBC76885E14B6A9B6A` |
-| 0.2.0→0.2.1 delta SHA-256 | `217AF668F76017B22F404C902EF143420266A1904D9585FF54E6107AE6C2D48F` |
+| Full-package SHA-256 | `1D46A64AD2874779F1A54C1A0981C10EF876BAD94C54A34A8848A89B3BAE49EB` |
+| 0.2.1→0.2.2 delta SHA-256 | `B60C9CC4AF5D389CAB96D6C98644ED96FE2AA9C5FAA0124595E74B9B3780F689` |
+| Installer SHA-256 | `787F61A07CC878567BA279F90EB30D033C7BAE48F231FEDE19E8F1076F7BA895` |
 | Signing | Unsigned pilot; Windows unknown-publisher warning expected |
 
 ## Current backend deployment
@@ -39,24 +40,26 @@ This file records mutable production facts. Update it after every client release
 
 ## Verified evidence
 
-- Full solution Release build: zero warnings and zero errors.
+- Full solution Release build: zero warnings and zero errors, including the Windows diagnostic test project.
 - Dependency vulnerability query: no known vulnerable NuGet packages.
+- Client failure tests cover connectivity, timeouts, invalid or expired setup, provider authentication, rate limiting, microphone, clipboard, filesystem, malformed service responses, corrupt settings recovery, and diagnostic secret redaction.
 - Live four-word setup-code exchange returned and decrypted the expected credentials without printing the phrase or credentials.
 - Public health returned `status: ok` and `enrollmentReady: true`.
 - Invalid enrollment requests returned `400`; the ninth request in the rate-limit test returned `429`.
 - Public responses included HSTS, `X-Content-Type-Options: nosniff`, and `X-Frame-Options: DENY`.
 - A direct request with an untrusted Host header returned `400`.
-- Velopack downloaded `0.2.1` from the public feed and verified its checksum.
-- The public feed contains the 0.2.0 full package plus 0.2.1 full and delta packages.
-- A one-byte ranged installer download succeeded.
+- Velopack downloaded `0.2.2` from the public feed and verified its checksum.
+- The public feed contains the immutable `0.2.2` full package and the `0.2.1`→`0.2.2` delta package.
+- A browser-style installer GET returned the current 79,486,430-byte setup executable with the expected security headers.
 - A second attempt to promote `0.2.0` was rejected as immutable.
-- GitHub Windows CI completed successfully for the recorded production code baseline.
+- GitHub Windows CI completed successfully for the recorded production code baseline in run `33445385270`.
+- Backend service remained active on build `20260828-5`; data directory mode was `700` and both provider-key files remained `600` after the client release.
 
 ## Open controls and required follow-up
 
 ### 1. Restrict the origin port
 
-**Status: blocked by sudo configuration.** `sudo -n` for user `will` still reports that a password is required.
+**Status: unresolved.** A non-interactive `sudo -n ufw status verbose` check was unavailable on 2026-08-31, so the origin rule has not been claimed as complete. Confirm the permitted sudo command set and whether UFW is installed before changing firewall state.
 
 Port 9003 should accept traffic only from the Cloudflare Tunnel LXC at `192.168.1.109`. Give that LXC a static DHCP reservation or static address first. Before enabling or changing UFW, preserve SSH access and ensure Proxmox console access exists. Inspect the existing firewall configuration, allow SSH, allow TCP 9003 from `192.168.1.109`, deny other TCP 9003 traffic, then verify the public endpoints and direct-LAN rejection. Do not blindly enable UFW on a remote host without an SSH-safe rule and recovery path.
 
@@ -66,7 +69,7 @@ Port 9003 should accept traffic only from the Cloudflare Tunnel LXC at `192.168.
 
 ### 3. Perform a clean update transition test
 
-**Status: the genuine 0.2.0-to-0.2.1 delta was produced and its public feed/full package were verified, but the transition has not yet been exercised on a clean installed Windows account.** Confirm background discovery/download, restart application, credential retention, settings retention, history retention, and rollback-by-higher-version behaviour before relying on unattended updates for the important recipient.
+**Status: 0.2.2 full and 0.2.1-to-0.2.2 delta packages were produced, promoted, downloaded, and checksum-verified, but the installed transition was interrupted before application. The maintainer will perform the documented clean-machine acceptance test before the important recipient session.** Confirm background discovery/download, restart application, credential retention, settings retention, history retention, and rollback-by-higher-version behaviour before relying on unattended updates for the important recipient.
 
 ### 4. Establish off-LXC encrypted backups
 

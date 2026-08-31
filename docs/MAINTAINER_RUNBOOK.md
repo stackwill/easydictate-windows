@@ -117,10 +117,10 @@ Never rerun or overwrite the same version. If the release is wrong, revert the c
 Create a one-hour, four-word, single-use code:
 
 ```powershell
-ssh will@192.168.1.35 "REALLYCOOL_DATA_DIR=/home/will/.local/share/reallycool-backend/data /home/will/.local/share/reallycool-backend/app/reallycool-backend create-code 1"
+.\scripts\new-setup-code.ps1
 ```
 
-Send it directly to the intended recipient. They install from `https://reallycool.lol/download`, open Settings, enter the code, and choose **Complete setup**. Confirm dictation and automatic paste before ending the assisted session. Do not retain the code in tickets, notes, shell scripts, or screenshots.
+The script uses SSH administration and defaults to a one-hour lifetime. A different lifetime from 1 to 168 hours can be selected with `-ValidForHours`, but keep it as short as the assisted setup permits. Send the displayed words directly to the intended recipient. They install from `https://reallycool.lol/download`, open Settings, enter the code, and choose **Complete setup**. Confirm dictation and automatic paste before ending the assisted session. Do not retain the code in tickets, notes, shell scripts, terminal transcripts, or screenshots.
 
 ## Provider-key rotation
 
